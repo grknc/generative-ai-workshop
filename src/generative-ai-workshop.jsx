@@ -3916,6 +3916,118 @@ function ComparisonChart() {
   );
 }
 
+function ActivationProsCons({ activation }) {
+  return (
+    <>
+      <InfoBox type="info">
+        <strong>Formül:</strong> {activation.formula}
+      </InfoBox>
+      <p style={{ color: COLORS.textDim, fontSize: 13, lineHeight: 1.6 }}>{activation.description}</p>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div>
+          <Badge text="Avantajlar" color={COLORS.accent} />
+          <ul
+            style={{
+              margin: "8px 0 0 0",
+              paddingLeft: 18,
+              color: COLORS.textDim,
+              fontSize: 13,
+              lineHeight: 1.6,
+            }}
+          >
+            {activation.pros.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <Badge text="Dezavantajlar" color={COLORS.accentRed} />
+          <ul
+            style={{
+              margin: "8px 0 0 0",
+              paddingLeft: 18,
+              color: COLORS.textDim,
+              fontSize: 13,
+              lineHeight: 1.6,
+            }}
+          >
+            {activation.cons.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ScalarActivationDetail({ activation }) {
+  const [x, setX] = useState(1);
+  const [alpha, setAlpha] = useState(0.1);
+  const isLeaky = activation.key === "leakyRelu";
+  const y = isLeaky ? activation.fn(x, alpha) : activation.fn(x);
+  const [px, py] = toSvgPoint(x, y, ACTIVATION_DOMAIN, CHART_SIZE);
+
+  return (
+    <div>
+      <svg viewBox={`0 0 ${CHART_SIZE} ${CHART_SIZE}`} style={{ width: "100%", maxWidth: 420 }}>
+        <ActivationAxes domain={ACTIVATION_DOMAIN} size={CHART_SIZE} />
+        <polyline
+          fill="none"
+          stroke={activation.color}
+          strokeWidth={2}
+          points={buildCurvePoints(
+            (xi) => (isLeaky ? activation.fn(xi, alpha) : activation.fn(xi)),
+            ACTIVATION_DOMAIN,
+            CHART_SIZE
+          )}
+        />
+        <circle
+          cx={px}
+          cy={py}
+          r={6}
+          fill={activation.color}
+          style={{ transition: "cx 0.05s linear, cy 0.05s linear" }}
+        />
+      </svg>
+      <div style={{ color: COLORS.text, fontSize: 14, marginBottom: 8, fontFamily: "monospace" }}>
+        {activation.label}({x.toFixed(2)}) ={" "}
+        <strong style={{ color: activation.color }}>{y.toFixed(4)}</strong>
+      </div>
+      <Slider
+        label="x"
+        value={x}
+        onChange={setX}
+        min={ACTIVATION_DOMAIN.xMin}
+        max={ACTIVATION_DOMAIN.xMax}
+        step={0.1}
+      />
+      {isLeaky && (
+        <Slider label="α (alpha)" value={alpha} onChange={setAlpha} min={0.01} max={0.3} step={0.01} />
+      )}
+      <ActivationProsCons activation={activation} />
+    </div>
+  );
+}
+
+function ActivationDetail() {
+  const [selected, setSelected] = useState("sigmoid");
+  const activation = SCALAR_ACTIVATIONS.find((a) => a.key === selected);
+
+  return (
+    <Card title="🔍 Detaylı İnceleme">
+      <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+        {SCALAR_ACTIVATIONS.map((a) => (
+          <Button key={a.key} active={selected === a.key} color={a.color} onClick={() => setSelected(a.key)}>
+            {a.label}
+          </Button>
+        ))}
+      </div>
+      <ScalarActivationDetail activation={activation} />
+    </Card>
+  );
+}
+
 function ActivationFunctionsTab() {
   return (
     <div>
@@ -3927,6 +4039,7 @@ function ActivationFunctionsTab() {
         interaktif grafiklerle keşfedin.
       </p>
       <ComparisonChart />
+      <ActivationDetail />
     </div>
   );
 }
