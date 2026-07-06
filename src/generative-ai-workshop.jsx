@@ -4234,6 +4234,12 @@ function WeightInitTab() {
   );
 }
 
+const WEIGHT_CURVE_DOMAIN = { xMin: -1, xMax: 1, yMin: 0, yMax: 1.15 };
+
+const glorotLimit = (fanIn, fanOut) => Math.sqrt(6 / (fanIn + fanOut));
+const heStd = (fanIn) => Math.sqrt(2 / fanIn);
+const gaussianBump = (x, std) => Math.exp(-(x * x) / (2 * std * std));
+
 // ============================================================
 // MAIN APP
 // ============================================================
