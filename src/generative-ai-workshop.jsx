@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import FaceAnalysisTab from "./face-analysis-tab";
 import { COLORS } from "./colors";
 import { Card, Button, Slider, Badge, InfoBox } from "./shared-ui";
@@ -14,86 +14,6 @@ const softmax = (arr) => {
   const sum = exps.reduce((a, b) => a + b, 0);
   return exps.map((e) => e / sum);
 };
-const linear = (x) => x;
-const tanhFn = (x) => Math.tanh(x);
-const leakyRelu = (x, alpha = 0.1) => (x >= 0 ? x : alpha * x);
-
-const SCALAR_ACTIVATIONS = [
-  {
-    key: "linear",
-    label: "Linear",
-    color: COLORS.accentBlue,
-    fn: (x) => linear(x),
-    formula: "f(x) = x",
-    description: "Girdiyi olduğu gibi geçirir; doğrusaldır (non-linear değildir).",
-    pros: ["Basit ve hızlı hesaplanır", "Doygunlaşmaz (saturate olmaz)"],
-    cons: [
-      "Doğrusal olmayan örüntüleri öğrenemez — katmanlar üst üste konsa bile ağ yine tek bir doğrusal fonksiyona indirgenir",
-    ],
-  },
-  {
-    key: "sigmoid",
-    label: "Sigmoid",
-    color: COLORS.accent,
-    fn: (x) => sigmoid(x),
-    formula: "f(x) = 1 / (1 + e⁻ˣ)",
-    description: "Çıktıyı (0, 1) aralığına sıkıştırır; olasılık gibi yorumlanabilir.",
-    pros: ["Çıktı (0,1) aralığında — olasılık yorumuna uygun", "Türevi hesaplaması kolay"],
-    cons: [
-      "Uç değerlerde gradyan neredeyse sıfırlanır (vanishing gradient)",
-      "Çıktı sıfır merkezli değildir",
-    ],
-  },
-  {
-    key: "tanh",
-    label: "Tanh",
-    color: COLORS.accentPurple,
-    fn: (x) => tanhFn(x),
-    formula: "f(x) = tanh(x)",
-    description: "Sigmoid'e benzer, ama çıktı (-1, 1) aralığında ve sıfır merkezlidir.",
-    pros: ["Sıfır merkezli çıktı — Sigmoid'e göre öğrenmeyi kolaylaştırır"],
-    cons: ["Uç değerlerde yine vanishing gradient sorunu yaşanır"],
-  },
-  {
-    key: "relu",
-    label: "ReLU",
-    color: COLORS.accentOrange,
-    fn: (x) => relu(x),
-    formula: "f(x) = max(0, x)",
-    description: "Negatifleri sıfırlar, pozitifleri olduğu gibi geçirir.",
-    pros: ["Hesaplaması çok hızlı", "Pozitif bölgede gradyan kaybını azaltır"],
-    cons: [
-      '"Dying ReLU": negatif girdilerde gradyan sıfır kalır, nöron öğrenmeyi bırakabilir',
-    ],
-  },
-  {
-    key: "leakyRelu",
-    label: "Leaky ReLU",
-    color: COLORS.accentPink,
-    fn: (x, alpha = 0.1) => leakyRelu(x, alpha),
-    formula: "f(x) = x (x≥0), αx (x<0)",
-    description: "ReLU'nun negatif tarafa küçük bir eğim tanıyan versiyonu.",
-    pros: ["Dying ReLU sorununu hafifletir — negatif girdilerde de küçük bir gradyan kalır"],
-    cons: ["α bir hiperparametredir, en iyi değeri veri setine göre değişir"],
-  },
-];
-
-const SOFTMAX_INFO = {
-  key: "softmax",
-  label: "Softmax",
-  color: COLORS.accentRed,
-  formula: "softmax(zᵢ) = eᶻⁱ / Σⱼ eᶻʲ",
-  description: "Bir vektörü, elemanları toplamı 1 olan bir olasılık dağılımına dönüştürür.",
-  pros: [
-    "Çok sınıflı sınıflandırmada çıkış katmanı için idealdir",
-    "Sonuçlar doğrudan olasılık olarak yorumlanabilir",
-  ],
-  cons: [
-    "Büyük değerlere duyarlıdır — sayısal kararlılık için genelde max çıkarma tekniği kullanılır",
-  ],
-};
-
-const ALL_ACTIVATIONS = [...SCALAR_ACTIVATIONS, SOFTMAX_INFO];
 
 // ============================================================
 // TAB 1: DEEP LEARNING
@@ -117,7 +37,7 @@ function DeepLearningTab() {
 
   const activate = (x) => (activationFn === "relu" ? relu(x) : sigmoid(x));
 
-  // Forward pass: z = w0*x0 + w1*x1 + bias â†’ activation
+  // Forward pass: z = w0*x0 + w1*x1 + bias → activation
   const forwardPass = useCallback(() => {
     const hidden = weights.map((w, i) =>
       activate(inputs[0] * w[0] + inputs[1] * w[1] + biases[i])
@@ -176,16 +96,16 @@ function DeepLearningTab() {
           fontWeight: 700,
         }}
       >
-        Derin Ã–ÄŸrenme Mimarisi
+        Derin Öğrenme Mimarisi
       </h2>
       <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
-        Ä°leri yayÄ±lÄ±m (forward propagation) ve geri yayÄ±lÄ±m (backpropagation) sÃ¼reÃ§lerini
-        interaktif olarak keÅŸfedin.
+        İleri yayılım (forward propagation) ve geri yayılım (backpropagation) süreçlerini
+        interaktif olarak keşfedin.
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
         {/* Neural Network Visualization */}
-        <Card title="ðŸ§  Sinir AÄŸÄ± YapÄ±sÄ±">
+        <Card title="🧠 Sinir Ağı Yapısı">
           <svg viewBox="0 0 500 320" style={{ width: "100%" }}>
             {/* Connections */}
             {[0, 1].map((i) =>
@@ -313,28 +233,28 @@ function DeepLearningTab() {
                   fill={COLORS.textMuted}
                   fontSize={10}
                 >
-                  SÄ±nÄ±f {i + 1}
+                  Sınıf {i + 1}
                 </text>
               </g>
             ))}
             {/* Labels */}
             <text x={80} y={290} textAnchor="middle" fill={COLORS.textDim} fontSize={11}>
-              Girdi KatmanÄ±
+              Girdi Katmanı
             </text>
             <text x={250} y={290} textAnchor="middle" fill={COLORS.textDim} fontSize={11}>
               Gizli Katman
             </text>
             <text x={420} y={290} textAnchor="middle" fill={COLORS.textDim} fontSize={11}>
-              Ã‡Ä±ktÄ± KatmanÄ±
+              Çıktı Katmanı
             </text>
           </svg>
         </Card>
 
         {/* Controls */}
         <div>
-          <Card title="âš™ï¸ Parametreler">
+          <Card title="⚙️ Parametreler">
             <Slider
-              label="Girdi 1 (xâ‚)"
+              label="Girdi 1 (x₁)"
               value={inputs[0]}
               onChange={(v) => setInputs([v, inputs[1]])}
               min={-2}
@@ -342,7 +262,7 @@ function DeepLearningTab() {
               step={0.1}
             />
             <Slider
-              label="Girdi 2 (xâ‚‚)"
+              label="Girdi 2 (x₂)"
               value={inputs[1]}
               onChange={(v) => setInputs([inputs[0], v])}
               min={-2}
@@ -350,7 +270,7 @@ function DeepLearningTab() {
               step={0.1}
             />
             <Slider
-              label="Ã–ÄŸrenme OranÄ± (Î±)"
+              label="Öğrenme Oranı (α)"
               value={learningRate}
               onChange={setLearningRate}
               min={0.001}
@@ -379,7 +299,7 @@ function DeepLearningTab() {
             </div>
 
             <div style={{ marginBottom: 12 }}>
-              <span style={{ color: COLORS.textDim, fontSize: 13 }}>Hedef SÄ±nÄ±f:</span>
+              <span style={{ color: COLORS.textDim, fontSize: 13 }}>Hedef Sınıf:</span>
               <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
                 {[0, 1, 2].map((i) => (
                   <Button
@@ -388,31 +308,31 @@ function DeepLearningTab() {
                     onClick={() => setTarget([0, 0, 0].map((_, j) => (j === i ? 1 : 0)))}
                     color={COLORS.accentOrange}
                   >
-                    SÄ±nÄ±f {i + 1}
+                    Sınıf {i + 1}
                   </Button>
                 ))}
               </div>
             </div>
           </Card>
 
-          <Card title="ðŸš€ EÄŸitim">
+          <Card title="🚀 Eğitim">
             <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
               <Button
                 onClick={trainStep}
                 active
                 style={{ background: `${COLORS.accent}22` }}
               >
-                â–¶ Bir AdÄ±m
+                ▶ Bir Adım
               </Button>
               <Button
                 onClick={() => setAutoTrain(!autoTrain)}
                 active={autoTrain}
                 color={autoTrain ? COLORS.accentRed : COLORS.accent}
               >
-                {autoTrain ? "â¸ Durdur" : "â© Otomatik EÄŸit"}
+                {autoTrain ? "⏸ Durdur" : "⏩ Otomatik Eğit"}
               </Button>
               <Button onClick={resetModel} color={COLORS.accentOrange}>
-                ðŸ”„ SÄ±fÄ±rla
+                🔄 Sıfırla
               </Button>
             </div>
             <div
@@ -486,7 +406,7 @@ function DeepLearningTab() {
                     fontSize: 10,
                   }}
                 >
-                  Loss GrafiÄŸi
+                  Loss Grafiği
                 </div>
               </div>
             )}
@@ -496,10 +416,10 @@ function DeepLearningTab() {
 
       {/* Forward & Backprop explanation */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-        <Card title="âž¡ï¸ Ä°leri YayÄ±lÄ±m (Forward Propagation)">
+        <Card title="➡️ İleri Yayılım (Forward Propagation)">
           <InfoBox type="info">
-            <strong>FormÃ¼l:</strong> z = wâ‚Ã—xâ‚ + wâ‚‚Ã—xâ‚‚ + b â†’ a =
-            {activationFn === "relu" ? " ReLU(z)" : " Ïƒ(z)"}
+            <strong>Formül:</strong> z = w₁×x₁ + w₂×x₂ + b → a =
+            {activationFn === "relu" ? " ReLU(z)" : " σ(z)"}
           </InfoBox>
           {/* Live calculation for each hidden neuron */}
           {weights.map((w, i) => {
@@ -514,14 +434,14 @@ function DeepLearningTab() {
                   Gizli {i + 1}:
                 </div>
                 <div style={{ color: COLORS.textDim }}>
-                  z = ({inputs[0].toFixed(2)} Ã— {w[0].toFixed(3)}) + ({inputs[1].toFixed(2)} Ã— {w[1].toFixed(3)}) + ({biases[i].toFixed(3)})
+                  z = ({inputs[0].toFixed(2)} × {w[0].toFixed(3)}) + ({inputs[1].toFixed(2)} × {w[1].toFixed(3)}) + ({biases[i].toFixed(3)})
                 </div>
                 <div style={{ color: COLORS.text }}>
                   z = {(inputs[0] * w[0]).toFixed(4)} + {(inputs[1] * w[1]).toFixed(4)} + {biases[i].toFixed(4)} = <strong style={{ color: COLORS.accentBlue }}>{z.toFixed(4)}</strong>
                 </div>
                 <div style={{ color: z < 0 && activationFn === "relu" ? COLORS.accentRed : COLORS.accent }}>
-                  {activationFn === "relu" ? "ReLU" : "Ïƒ"}({z.toFixed(4)}) = <strong>{a.toFixed(4)}</strong>
-                  {activationFn === "relu" && z < 0 && " (negatif â†’ 0)"}
+                  {activationFn === "relu" ? "ReLU" : "σ"}({z.toFixed(4)}) = <strong>{a.toFixed(4)}</strong>
+                  {activationFn === "relu" && z < 0 && " (negatif → 0)"}
                 </div>
               </div>
             );
@@ -532,27 +452,27 @@ function DeepLearningTab() {
           }}>
             <div style={{ color: COLORS.accent, fontWeight: 600, marginBottom: 2 }}>Softmax:</div>
             <div style={{ color: COLORS.textDim }}>
-              [{hidden.map(h => h.toFixed(3)).join(", ")}] â†’ [{output.map(o => (o * 100).toFixed(1) + "%").join(", ")}]
+              [{hidden.map(h => h.toFixed(3)).join(", ")}] → [{output.map(o => (o * 100).toFixed(1) + "%").join(", ")}]
             </div>
           </div>
         </Card>
-        <Card title="â¬…ï¸ Geri YayÄ±lÄ±m (Backpropagation)">
+        <Card title="⬅️ Geri Yayılım (Backpropagation)">
           <InfoBox type="warning">
-            <strong>FormÃ¼l:</strong> w_new = w_old - Î± Ã— âˆ‚L/âˆ‚w
+            <strong>Formül:</strong> w_new = w_old - α × ∂L/∂w
           </InfoBox>
           <div style={{ fontSize: 13, color: COLORS.text, lineHeight: 1.8 }}>
             <div>
-              <Badge text="AdÄ±m 1" color={COLORS.accentRed} /> Hata hesaplanÄ±r (Cross-Entropy
+              <Badge text="Adım 1" color={COLORS.accentRed} /> Hata hesaplanır (Cross-Entropy
               Loss)
             </div>
             <div>
-              <Badge text="AdÄ±m 2" color={COLORS.accentOrange} /> Gradyan hesaplanÄ±r (âˆ‚L/âˆ‚w)
+              <Badge text="Adım 2" color={COLORS.accentOrange} /> Gradyan hesaplanır (∂L/∂w)
             </div>
             <div>
-              <Badge text="AdÄ±m 3" color={COLORS.accentPurple} /> AÄŸÄ±rlÄ±klar gÃ¼ncellenir
+              <Badge text="Adım 3" color={COLORS.accentPurple} /> Ağırlıklar güncellenir
             </div>
             <div>
-              <Badge text="AdÄ±m 4" color={COLORS.accent} /> DÃ¶ngÃ¼ tekrarlanÄ±r (binlerce epoch)
+              <Badge text="Adım 4" color={COLORS.accent} /> Döngü tekrarlanır (binlerce epoch)
             </div>
           </div>
           {/* Live error display */}
@@ -563,7 +483,7 @@ function DeepLearningTab() {
             <div style={{ color: COLORS.accentRed, fontWeight: 600, marginBottom: 4 }}>Hata (output - target):</div>
             {output.map((o, i) => (
               <div key={i} style={{ color: COLORS.textDim }}>
-                SÄ±nÄ±f {i + 1}: {o.toFixed(4)} - {target[i]} = <span style={{ color: Math.abs(o - target[i]) > 0.1 ? COLORS.accentRed : COLORS.accent }}>{(o - target[i]).toFixed(4)}</span>
+                Sınıf {i + 1}: {o.toFixed(4)} - {target[i]} = <span style={{ color: Math.abs(o - target[i]) > 0.1 ? COLORS.accentRed : COLORS.accent }}>{(o - target[i]).toFixed(4)}</span>
               </div>
             ))}
             <div style={{ color: COLORS.accentOrange, marginTop: 4 }}>
@@ -574,7 +494,7 @@ function DeepLearningTab() {
       </div>
 
       {/* Weight matrix */}
-      <Card title="ðŸ“Š AÄŸÄ±rlÄ±k Matrisi (W)">
+      <Card title="📊 Ağırlık Matrisi (W)">
         <div style={{ overflowX: "auto" }}>
           <table
             style={{
@@ -586,7 +506,7 @@ function DeepLearningTab() {
             <thead>
               <tr>
                 <th style={{ padding: 8, color: COLORS.textMuted, textAlign: "left" }}></th>
-                {["xâ‚", "xâ‚‚"].map((h) => (
+                {["x₁", "x₂"].map((h) => (
                   <th
                     key={h}
                     style={{
@@ -646,7 +566,7 @@ function DeepLearningTab() {
 // TAB 2: TRANSFORMER
 // ============================================================
 function TransformerTab() {
-  const [inputText, setInputText] = useState("Kediler Ã§ok sevimlidir");
+  const [inputText, setInputText] = useState("Kediler çok sevimlidir");
   const [tokens, setTokens] = useState([]);
   const [attentionWeights, setAttentionWeights] = useState([]);
   const [selectedHead, setSelectedHead] = useState(0);
@@ -699,13 +619,13 @@ function TransformerTab() {
       key: "tokenization",
       label: "Tokenization",
       color: COLORS.accentBlue,
-      desc: "Metin token'lara ayrÄ±lÄ±r",
+      desc: "Metin token'lara ayrılır",
     },
     {
       key: "embedding",
       label: "Embedding",
       color: COLORS.accentPurple,
-      desc: "Token'lar vektÃ¶rlere dÃ¶nÃ¼ÅŸtÃ¼rÃ¼lÃ¼r",
+      desc: "Token'lar vektörlere dönüştürülür",
     },
     {
       key: "positional",
@@ -717,13 +637,13 @@ function TransformerTab() {
       key: "attention",
       label: "Self-Attention",
       color: COLORS.accent,
-      desc: "Q, K, V matrisleri hesaplanÄ±r",
+      desc: "Q, K, V matrisleri hesaplanır",
     },
     {
       key: "ffn",
       label: "Feed Forward",
       color: COLORS.accentPink,
-      desc: "Derinlemesine iÅŸleme",
+      desc: "Derinlemesine işleme",
     },
     {
       key: "output",
@@ -753,10 +673,10 @@ function TransformerTab() {
         Transformer Mimarisi
       </h2>
       <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
-        "Attention is All You Need" - Transformer mimarisinin temel bileÅŸenlerini keÅŸfedin.
+        "Attention is All You Need" - Transformer mimarisinin temel bileşenlerini keşfedin.
       </p>
 
-      <Card title="ðŸ“ Girdi Metni">
+      <Card title="📝 Girdi Metni">
         <input
           type="text"
           value={inputText}
@@ -773,12 +693,12 @@ function TransformerTab() {
             outline: "none",
             boxSizing: "border-box",
           }}
-          placeholder="Bir cÃ¼mle yazÄ±n..."
+          placeholder="Bir cümle yazın..."
         />
       </Card>
 
       {/* Pipeline stages */}
-      <Card title="ðŸ”„ Transformer Pipeline">
+      <Card title="🔄 Transformer Pipeline">
         <div
           style={{
             display: "flex",
@@ -788,7 +708,7 @@ function TransformerTab() {
           }}
         >
           <Button active={showStage === "all"} onClick={() => setShowStage("all")}>
-            TÃ¼mÃ¼
+            Tümü
           </Button>
           {stages.map((s) => (
             <Button
@@ -847,13 +767,13 @@ function TransformerTab() {
               step={1}
             />
             <InfoBox type={embedDim <= 3 ? "warning" : "info"}>
-              <strong>dâ‚– = {embedDim}</strong> â†’ Attention'da Ã· âˆš{embedDim} = Ã· {Math.sqrt(embedDim).toFixed(2)} ile Ã¶lÃ§eklenir.{" "}
+              <strong>dₖ = {embedDim}</strong> → Attention'da ÷ √{embedDim} = ÷ {Math.sqrt(embedDim).toFixed(2)} ile ölçeklenir.{" "}
               {embedDim <= 3
-                ? "KÃ¼Ã§Ã¼k dâ‚– â†’ daha keskin attention daÄŸÄ±lÄ±mÄ± (bir token baskÄ±n olur)"
+                ? "Küçük dₖ → daha keskin attention dağılımı (bir token baskın olur)"
                 : embedDim >= 6
-                ? "BÃ¼yÃ¼k dâ‚– â†’ daha yumuÅŸak attention daÄŸÄ±lÄ±mÄ± (dikkat daha eÅŸit daÄŸÄ±lÄ±r)"
-                : "Orta dâ‚– â†’ dengeli attention daÄŸÄ±lÄ±mÄ±"}
-              {" "}â€” Embedding boyutunu deÄŸiÅŸtirip attention heatmap'teki deÄŸiÅŸimi gÃ¶zlemleyin!
+                ? "Büyük dₖ → daha yumuşak attention dağılımı (dikkat daha eşit dağılır)"
+                : "Orta dₖ → dengeli attention dağılımı"}
+              {" "}— Embedding boyutunu değiştirip attention heatmap'teki değişimi gözlemleyin!
             </InfoBox>
             <div style={{ overflowX: "auto" }}>
               <table style={{ borderCollapse: "collapse", fontSize: 12 }}>
@@ -916,7 +836,7 @@ function TransformerTab() {
               3. Positional Encoding
             </h4>
             <InfoBox type="warning">
-              PE(pos, 2i) = sin(pos / 10000^(2i/d_model)) â€” Her token'a konum bilgisi eklenir
+              PE(pos, 2i) = sin(pos / 10000^(2i/d_model)) — Her token'a konum bilgisi eklenir
             </InfoBox>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {tokens.map((t, i) => (
@@ -1004,7 +924,7 @@ function TransformerTab() {
                             fontWeight: 500,
                           }}
                         >
-                          {t} {selectedAttnRow === i ? "â–¼" : "â–¶"}
+                          {t} {selectedAttnRow === i ? "▼" : "▶"}
                         </td>
                         {tokens.map((_, j) => {
                           const w =
@@ -1042,7 +962,7 @@ function TransformerTab() {
                   </tbody>
                 </table>
                 <div style={{ color: COLORS.textMuted, fontSize: 10, marginTop: 4 }}>
-                  ðŸ’¡ Bir satÄ±ra tÄ±klayarak softmax hesaplama adÄ±mlarÄ±nÄ± gÃ¶rÃ¼n
+                  💡 Bir satıra tıklayarak softmax hesaplama adımlarını görün
                 </div>
               </div>
 
@@ -1070,15 +990,15 @@ function TransformerTab() {
                     }}
                   >
                     <h4 style={{ color: COLORS.accent, margin: "0 0 16px 0", fontSize: 15 }}>
-                      ðŸ“ Softmax Hesaplama: "{tokenName}" token'Ä± iÃ§in
+                      📐 Softmax Hesaplama: "{tokenName}" token'ı için
                     </h4>
 
                     {/* Step 1: Raw Scores */}
                     <div style={{ marginBottom: 16 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                        <Badge text="AdÄ±m 1" color={COLORS.accentBlue} />
+                        <Badge text="Adım 1" color={COLORS.accentBlue} />
                         <span style={{ color: COLORS.text, fontSize: 13, fontWeight: 500 }}>
-                          QÂ·Káµ€ Ham SkorlarÄ± (Query Ã— Key)
+                          Q·Kᵀ Ham Skorları (Query × Key)
                         </span>
                       </div>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -1105,14 +1025,14 @@ function TransformerTab() {
                     {/* Step 2: Scale */}
                     <div style={{ marginBottom: 16 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                        <Badge text="AdÄ±m 2" color={COLORS.accentPurple} />
+                        <Badge text="Adım 2" color={COLORS.accentPurple} />
                         <span style={{ color: COLORS.text, fontSize: 13, fontWeight: 500 }}>
-                          âˆšdâ‚– ile Ã–lÃ§ekleme (Ã· âˆš{dk} = Ã· {sqrtDk.toFixed(1)})
+                          √dₖ ile Ölçekleme (÷ √{dk} = ÷ {sqrtDk.toFixed(1)})
                         </span>
                       </div>
                       <InfoBox>
-                        Neden Ã¶lÃ§ekliyoruz? BÃ¼yÃ¼k deÄŸerler softmax'ta bir token'Ä±n tÃ¼m dikkati almasÄ±na neden olur.
-                        âˆšdâ‚– ile bÃ¶lmek gradyanlarÄ±n stabil kalmasÄ±nÄ± saÄŸlar.
+                        Neden ölçekliyoruz? Büyük değerler softmax'ta bir token'ın tüm dikkati almasına neden olur.
+                        √dₖ ile bölmek gradyanların stabil kalmasını sağlar.
                       </InfoBox>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         {tokens.map((t, j) => (
@@ -1128,7 +1048,7 @@ function TransformerTab() {
                           >
                             <div style={{ color: COLORS.textMuted, fontSize: 10, marginBottom: 2 }}>{t}</div>
                             <div style={{ color: COLORS.accentPurple, fontSize: 13, fontFamily: "monospace", marginBottom: 2 }}>
-                              {row[j].toFixed(2)} Ã· {sqrtDk.toFixed(1)}
+                              {row[j].toFixed(2)} ÷ {sqrtDk.toFixed(1)}
                             </div>
                             <div style={{ color: COLORS.text, fontSize: 15, fontWeight: 700, fontFamily: "monospace" }}>
                               = {scaled[j].toFixed(3)}
@@ -1141,9 +1061,9 @@ function TransformerTab() {
                     {/* Step 3: Exponentiate */}
                     <div style={{ marginBottom: 16 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                        <Badge text="AdÄ±m 3" color={COLORS.accentOrange} />
+                        <Badge text="Adım 3" color={COLORS.accentOrange} />
                         <span style={{ color: COLORS.text, fontSize: 13, fontWeight: 500 }}>
-                          e Ã¼ssÃ¼ alma (eË£)
+                          e üssü alma (eˣ)
                         </span>
                       </div>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -1169,7 +1089,7 @@ function TransformerTab() {
                         ))}
                       </div>
                       <div style={{ marginTop: 8, background: COLORS.surfaceLight, borderRadius: 6, padding: "8px 14px", display: "inline-block" }}>
-                        <span style={{ color: COLORS.textMuted, fontSize: 12 }}>Î£ eË£ = </span>
+                        <span style={{ color: COLORS.textMuted, fontSize: 12 }}>Σ eˣ = </span>
                         <span style={{ color: COLORS.accentOrange, fontSize: 14, fontWeight: 700, fontFamily: "monospace" }}>
                           {exps.map((e) => e.toFixed(4)).join(" + ")} = {sumExp.toFixed(4)}
                         </span>
@@ -1179,9 +1099,9 @@ function TransformerTab() {
                     {/* Step 4: Normalize */}
                     <div style={{ marginBottom: 16 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                        <Badge text="AdÄ±m 4" color={COLORS.accent} />
+                        <Badge text="Adım 4" color={COLORS.accent} />
                         <span style={{ color: COLORS.text, fontSize: 13, fontWeight: 500 }}>
-                          Normalize et (eË£áµ¢ Ã· Î£eË£) â†’ OlasÄ±lÄ±k daÄŸÄ±lÄ±mÄ±
+                          Normalize et (eˣᵢ ÷ Σeˣ) → Olasılık dağılımı
                         </span>
                       </div>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -1202,7 +1122,7 @@ function TransformerTab() {
                             >
                               <div style={{ color: isMax ? COLORS.accent : COLORS.textDim, fontSize: 11, marginBottom: 4, fontWeight: isMax ? 600 : 400 }}>{t}</div>
                               <div style={{ color: COLORS.textMuted, fontSize: 11, fontFamily: "monospace", marginBottom: 4 }}>
-                                {exps[j].toFixed(3)} Ã· {sumExp.toFixed(3)}
+                                {exps[j].toFixed(3)} ÷ {sumExp.toFixed(3)}
                               </div>
                               <div style={{ color: isMax ? COLORS.accent : COLORS.text, fontSize: 22, fontWeight: 800, fontFamily: "monospace" }}>
                                 {pct.toFixed(1)}%
@@ -1228,24 +1148,24 @@ function TransformerTab() {
                         lineHeight: 1.8,
                       }}
                     >
-                      <strong style={{ color: COLORS.accent }}>âœ… DoÄŸrulama:</strong>{" "}
+                      <strong style={{ color: COLORS.accent }}>✅ Doğrulama:</strong>{" "}
                       {softmaxed.map((s) => (s * 100).toFixed(1) + "%").join(" + ")} ={" "}
                       <strong>{(softmaxed.reduce((a, b) => a + b, 0) * 100).toFixed(1)}%</strong>
                       <span style={{ color: COLORS.textMuted }}> (toplam her zaman %100)</span>
                       <br />
-                      <strong style={{ color: COLORS.accentOrange }}>ðŸŽ¯ SonuÃ§:</strong>{" "}
-                      "{tokenName}" token'Ä± en Ã§ok{" "}
+                      <strong style={{ color: COLORS.accentOrange }}>🎯 Sonuç:</strong>{" "}
+                      "{tokenName}" token'ı en çok{" "}
                       <strong style={{ color: COLORS.accent }}>
                         "{tokens[softmaxed.indexOf(Math.max(...softmaxed))]}"
                       </strong>{" "}
-                      token'Ä±na dikkat ediyor (%{(Math.max(...softmaxed) * 100).toFixed(1)})
+                      token'ına dikkat ediyor (%{(Math.max(...softmaxed) * 100).toFixed(1)})
                     </div>
                   </div>
                 );
               })()}
               <InfoBox type="success">
-                Attention(Q,K,V) = softmax(QKáµ€ / âˆšdâ‚–) Ã— V â€” Her token diÄŸer token'lara ne
-                kadar "dikkat" ettiÄŸini Ã¶ÄŸrenir
+                Attention(Q,K,V) = softmax(QKᵀ / √dₖ) × V — Her token diğer token'lara ne
+                kadar "dikkat" ettiğini öğrenir
               </InfoBox>
             </div>
           )}
@@ -1257,34 +1177,34 @@ function TransformerTab() {
               5. Feed-Forward Network
             </h4>
             <InfoBox>
-              FFN(x) = max(0, xWâ‚ + bâ‚)Wâ‚‚ + bâ‚‚ â€” Her pozisyon baÄŸÄ±msÄ±z olarak iÅŸlenir (genellikle
-              4Ã—d_model geniÅŸliÄŸinde)
+              FFN(x) = max(0, xW₁ + b₁)W₂ + b₂ — Her pozisyon bağımsız olarak işlenir (genellikle
+              4×d_model genişliğinde)
             </InfoBox>
           </div>
         )}
         {(showStage === "all" || showStage === "output") && (
           <div>
             <h4 style={{ color: COLORS.accentRed, margin: "0 0 8px 0", fontSize: 14 }}>
-              6. Ã‡Ä±ktÄ± â€” Sonraki Token Tahmini
+              6. Çıktı — Sonraki Token Tahmini
             </h4>
             <InfoBox>
-              Model, girdideki tÃ¼m token'larÄ± iÅŸledikten sonra sonraki en olasÄ± token'larÄ± tahmin eder.
-              OlasÄ±lÄ±klar softmax ile hesaplanÄ±r.
+              Model, girdideki tüm token'ları işledikten sonra sonraki en olası token'ları tahmin eder.
+              Olasılıklar softmax ile hesaplanır.
             </InfoBox>
             {(() => {
               // Generate contextual predictions based on input
               const lastToken = tokens[tokens.length - 1] || "";
               const contextPredictions = {
-                "sevimlidir": ["hayvanlar", "kediler", "onlar", "ve", "Ã§ok"],
-                "gÃ¼zel": ["bir", "gÃ¼n", "olacak", "deÄŸil", "mi"],
-                "kedi": ["Ã§ok", "bir", "yavru", "siyah", "ve"],
-                "hava": ["gÃ¼zel", "soÄŸuk", "sÄ±cak", "kÃ¶tÃ¼", "bulutlu"],
-                "Ã§ok": ["gÃ¼zel", "iyi", "fazla", "bÃ¼yÃ¼k", "Ã¶nemli"],
-                "iyi": ["bir", "gÃ¼nler", "olacak", "deÄŸil", "ve"],
+                "sevimlidir": ["hayvanlar", "kediler", "onlar", "ve", "çok"],
+                "güzel": ["bir", "gün", "olacak", "değil", "mi"],
+                "kedi": ["çok", "bir", "yavru", "siyah", "ve"],
+                "hava": ["güzel", "soğuk", "sıcak", "kötü", "bulutlu"],
+                "çok": ["güzel", "iyi", "fazla", "büyük", "önemli"],
+                "iyi": ["bir", "günler", "olacak", "değil", "ve"],
               };
               // Find best match or generate from last token
               const seed = lastToken.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-              const defaults = ["ve", "bir", "olan", "iÃ§in", "da"];
+              const defaults = ["ve", "bir", "olan", "için", "da"];
               const candidates = contextPredictions[lastToken.toLowerCase()] || defaults;
               // Generate probabilities
               const rawProbs = candidates.map((_, i) => Math.exp(-i * 0.7 + (Math.sin(seed + i) * 0.3)));
@@ -1294,7 +1214,7 @@ function TransformerTab() {
               return (
                 <div>
                   <div style={{ color: COLORS.textMuted, fontSize: 12, marginBottom: 8 }}>
-                    "{tokens.join(" ")}" â†’ sonraki token ne olabilir?
+                    "{tokens.join(" ")}" → sonraki token ne olabilir?
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
                     {candidates.map((w, i) => (
@@ -1325,7 +1245,7 @@ function TransformerTab() {
                     ))}
                   </div>
                   <div style={{ color: COLORS.textMuted, fontSize: 11 }}>
-                    En yÃ¼ksek olasÄ±lÄ±klÄ± token seÃ§ilir (greedy) veya olasÄ±lÄ±k daÄŸÄ±lÄ±mÄ±ndan Ã¶rneklenir (sampling, temperature)
+                    En yüksek olasılıklı token seçilir (greedy) veya olasılık dağılımından örneklenir (sampling, temperature)
                   </div>
                 </div>
               );
@@ -1341,14 +1261,14 @@ function TransformerTab() {
 // TAB 3: TOKENIZATION
 // ============================================================
 function TokenizationTab() {
-  const [text, setText] = useState("BugÃ¼n hava Ã§ok gÃ¼zel. DÄ±ÅŸarÄ± Ã§Ä±kalÄ±m.");
+  const [text, setText] = useState("Bugün hava çok güzel. Dışarı çıkalım.");
   const [method, setMethod] = useState("word");
   const [customVocab, setCustomVocab] = useState("");
 
   const tokenize = (text, method) => {
     switch (method) {
       case "word":
-        return text.match(/[\wÃ§ÄŸÄ±Ã¶ÅŸÃ¼Ã‡ÄžÄ°Ã–ÅžÃœ]+|[^\s\wÃ§ÄŸÄ±Ã¶ÅŸÃ¼Ã‡ÄžÄ°Ã–ÅžÃœ]+/g) || [];
+        return text.match(/[\wçğıöşüÇĞİÖŞÜ]+|[^\s\wçğıöşüÇĞİÖŞÜ]+/g) || [];
       case "char":
         return text.split("");
       case "subword":
@@ -1384,7 +1304,7 @@ function TokenizationTab() {
   ];
 
   // Self-attention demo
-  const [saText, setSaText] = useState("Kedi sÃ¼t iÃ§ti Ã§Ã¼nkÃ¼ o Ã§ok susadÄ±");
+  const [saText, setSaText] = useState("Kedi süt içti çünkü o çok susadı");
   const [saSelected, setSaSelected] = useState(null);
 
   const saTokens = saText.split(/\s+/).filter(Boolean);
@@ -1438,79 +1358,79 @@ function TokenizationTab() {
   const tokenizerMethods = [
     {
       name: "BPE (Byte Pair Encoding)",
-      desc: "En sÄ±k geÃ§en karakter Ã§iftlerini birleÅŸtirerek alt kelimeler oluÅŸturur",
+      desc: "En sık geçen karakter çiftlerini birleştirerek alt kelimeler oluşturur",
       used: "GPT-2, GPT-3, GPT-4",
       color: COLORS.accentBlue,
       example: {
-        input: "Ã¶ÄŸrenme",
+        input: "öğrenme",
         steps: [
-          { step: "BaÅŸlangÄ±Ã§", tokens: ["Ã¶", "ÄŸ", "r", "e", "n", "m", "e"], note: "Her karakter ayrÄ± token" },
-          { step: "BirleÅŸtir: e+n â†’ en", tokens: ["Ã¶", "ÄŸ", "r", "en", "m", "e"], note: "'en' Ã§ifti en sÄ±k â†’ birleÅŸtir" },
-          { step: "BirleÅŸtir: m+e â†’ me", tokens: ["Ã¶", "ÄŸ", "r", "en", "me"], note: "'me' Ã§ifti sÄ±k â†’ birleÅŸtir" },
-          { step: "BirleÅŸtir: en+me â†’ enme", tokens: ["Ã¶", "ÄŸ", "r", "enme"], note: "Alt kelime oluÅŸtu" },
-          { step: "BirleÅŸtir: Ã¶+ÄŸ â†’ Ã¶ÄŸ", tokens: ["Ã¶ÄŸ", "r", "enme"], note: "Vocab'a eklenir" },
-          { step: "SonuÃ§", tokens: ["Ã¶ÄŸ", "r", "enme"], note: "3 token â€” vocab boyutuna gÃ¶re durur" },
+          { step: "Başlangıç", tokens: ["ö", "ğ", "r", "e", "n", "m", "e"], note: "Her karakter ayrı token" },
+          { step: "Birleştir: e+n → en", tokens: ["ö", "ğ", "r", "en", "m", "e"], note: "'en' çifti en sık → birleştir" },
+          { step: "Birleştir: m+e → me", tokens: ["ö", "ğ", "r", "en", "me"], note: "'me' çifti sık → birleştir" },
+          { step: "Birleştir: en+me → enme", tokens: ["ö", "ğ", "r", "enme"], note: "Alt kelime oluştu" },
+          { step: "Birleştir: ö+ğ → öğ", tokens: ["öğ", "r", "enme"], note: "Vocab'a eklenir" },
+          { step: "Sonuç", tokens: ["öğ", "r", "enme"], note: "3 token — vocab boyutuna göre durur" },
         ],
       },
     },
     {
       name: "WordPiece",
-      desc: "BPE'ye benzer, ancak birleÅŸtirme kararÄ± olasÄ±lÄ±k hesabÄ±na dayanÄ±r",
+      desc: "BPE'ye benzer, ancak birleştirme kararı olasılık hesabına dayanır",
       used: "BERT, DistilBERT",
       color: COLORS.accentPurple,
       example: {
         input: "oynuyorum",
         steps: [
-          { step: "Kelime baÅŸÄ±", tokens: ["oynuyorum"], note: "Kelime vocab'da var mÄ±? â†’ HayÄ±r" },
-          { step: "ParÃ§ala", tokens: ["oynu", "##yorum"], note: "## = kelime devamÄ± iÅŸareti" },
-          { step: "Kontrol", tokens: ["oynu", "##yorum"], note: "'oynu' vocab'da? HayÄ±r â†’ daha bÃ¶l" },
-          { step: "Alt parÃ§ala", tokens: ["oy", "##nu", "##yorum"], note: "'oy' vocab'da? Evet âœ“" },
-          { step: "SonuÃ§", tokens: ["oy", "##nu", "##yorum"], note: "Likelihood en yÃ¼ksek bÃ¶lme seÃ§ilir" },
+          { step: "Kelime başı", tokens: ["oynuyorum"], note: "Kelime vocab'da var mı? → Hayır" },
+          { step: "Parçala", tokens: ["oynu", "##yorum"], note: "## = kelime devamı işareti" },
+          { step: "Kontrol", tokens: ["oynu", "##yorum"], note: "'oynu' vocab'da? Hayır → daha böl" },
+          { step: "Alt parçala", tokens: ["oy", "##nu", "##yorum"], note: "'oy' vocab'da? Evet ✓" },
+          { step: "Sonuç", tokens: ["oy", "##nu", "##yorum"], note: "Likelihood en yüksek bölme seçilir" },
         ],
       },
     },
     {
       name: "SentencePiece",
-      desc: "Dil baÄŸÄ±msÄ±z Ã§alÄ±ÅŸÄ±r, boÅŸluklarÄ± da token olarak ele alÄ±r",
+      desc: "Dil bağımsız çalışır, boşlukları da token olarak ele alır",
       used: "T5, ALBERT, XLNet",
       color: COLORS.accent,
       example: {
-        input: "Merhaba dÃ¼nya",
+        input: "Merhaba dünya",
         steps: [
-          { step: "Ham metin", tokens: ["M", "e", "r", "h", "a", "b", "a", "â–", "d", "Ã¼", "n", "y", "a"], note: "â– = boÅŸluk da token olarak iÅŸlenir" },
-          { step: "BPE/Unigram", tokens: ["â–Mer", "haba", "â–dÃ¼n", "ya"], note: "Dil baÄŸÄ±msÄ±z â€” Ã¶n iÅŸlem gerekmez" },
-          { step: "SonuÃ§", tokens: ["â–Mer", "haba", "â–dÃ¼n", "ya"], note: "4 token â€” Ã‡ince, Japonca, TÃ¼rkÃ§e hepsi aynÄ± ÅŸekilde" },
+          { step: "Ham metin", tokens: ["M", "e", "r", "h", "a", "b", "a", "▁", "d", "ü", "n", "y", "a"], note: "▁ = boşluk da token olarak işlenir" },
+          { step: "BPE/Unigram", tokens: ["▁Mer", "haba", "▁dün", "ya"], note: "Dil bağımsız — ön işlem gerekmez" },
+          { step: "Sonuç", tokens: ["▁Mer", "haba", "▁dün", "ya"], note: "4 token — Çince, Japonca, Türkçe hepsi aynı şekilde" },
         ],
       },
     },
     {
       name: "Unigram LM",
-      desc: "OlasÄ± token listesinden en iyi kombinasyonu seÃ§er",
+      desc: "Olası token listesinden en iyi kombinasyonu seçer",
       used: "XLNet, ALBERT",
       color: COLORS.accentOrange,
       example: {
-        input: "gÃ¼neÅŸli",
+        input: "güneşli",
         steps: [
-          { step: "OlasÄ± bÃ¶lmeler", tokens: ["gÃ¼neÅŸli"], note: "TÃ¼m olasÄ± alt kelime kombinasyonlarÄ± hesaplanÄ±r" },
-          { step: "SeÃ§enek 1", tokens: ["gÃ¼neÅŸ", "li"], note: "P = 0.72 â€” En yÃ¼ksek olasÄ±lÄ±k âœ“" },
-          { step: "SeÃ§enek 2", tokens: ["gÃ¼n", "eÅŸ", "li"], note: "P = 0.45" },
-          { step: "SeÃ§enek 3", tokens: ["g", "Ã¼", "n", "e", "ÅŸ", "l", "i"], note: "P = 0.08 â€” Karakter bazlÄ±, dÃ¼ÅŸÃ¼k olasÄ±lÄ±k" },
-          { step: "SonuÃ§", tokens: ["gÃ¼neÅŸ", "li"], note: "En yÃ¼ksek likelihood'a sahip bÃ¶lme seÃ§ilir" },
+          { step: "Olası bölmeler", tokens: ["güneşli"], note: "Tüm olası alt kelime kombinasyonları hesaplanır" },
+          { step: "Seçenek 1", tokens: ["güneş", "li"], note: "P = 0.72 — En yüksek olasılık ✓" },
+          { step: "Seçenek 2", tokens: ["gün", "eş", "li"], note: "P = 0.45" },
+          { step: "Seçenek 3", tokens: ["g", "ü", "n", "e", "ş", "l", "i"], note: "P = 0.08 — Karakter bazlı, düşük olasılık" },
+          { step: "Sonuç", tokens: ["güneş", "li"], note: "En yüksek likelihood'a sahip bölme seçilir" },
         ],
       },
     },
     {
       name: "NLTK / spaCy",
-      desc: "Kural tabanlÄ± klasik tokenizer'lardÄ±r",
-      used: "AraÅŸtÄ±rma ve basit NLP projeleri",
+      desc: "Kural tabanlı klasik tokenizer'lardır",
+      used: "Araştırma ve basit NLP projeleri",
       color: COLORS.accentPink,
       example: {
-        input: "Dr. AyÅŸe'nin kedisi",
+        input: "Dr. Ayşe'nin kedisi",
         steps: [
-          { step: "Kural: BoÅŸluk", tokens: ["Dr.", "AyÅŸe'nin", "kedisi"], note: "Basit split â€” ama nokta sorunu!" },
-          { step: "Kural: Noktalama", tokens: ["Dr.", "AyÅŸe", "'", "nin", "kedisi"], note: "KÄ±saltma kuralÄ±: Dr. bÃ¶lÃ¼nmez" },
-          { step: "Kural: Ek ayÄ±rma", tokens: ["Dr.", "AyÅŸe", "'nin", "kedisi"], note: "TÃ¼rkÃ§e ek kurallarÄ± uygulanÄ±r" },
-          { step: "SonuÃ§", tokens: ["Dr.", "AyÅŸe", "'nin", "kedisi"], note: "Kural bazlÄ± â€” dile Ã¶zgÃ¼ kurallar gerekir" },
+          { step: "Kural: Boşluk", tokens: ["Dr.", "Ayşe'nin", "kedisi"], note: "Basit split — ama nokta sorunu!" },
+          { step: "Kural: Noktalama", tokens: ["Dr.", "Ayşe", "'", "nin", "kedisi"], note: "Kısaltma kuralı: Dr. bölünmez" },
+          { step: "Kural: Ek ayırma", tokens: ["Dr.", "Ayşe", "'nin", "kedisi"], note: "Türkçe ek kuralları uygulanır" },
+          { step: "Sonuç", tokens: ["Dr.", "Ayşe", "'nin", "kedisi"], note: "Kural bazlı — dile özgü kurallar gerekir" },
         ],
       },
     },
@@ -1529,11 +1449,11 @@ function TokenizationTab() {
         Tokenization & Self-Attention
       </h2>
       <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
-        FarklÄ± tokenization yÃ¶ntemlerini deneyin ve Self-Attention mekanizmasÄ±nÄ± keÅŸfedin.
+        Farklı tokenization yöntemlerini deneyin ve Self-Attention mekanizmasını keşfedin.
       </p>
 
       {/* Tokenization Demo */}
-      <Card title="âœ‚ï¸ Tokenization Demosu">
+      <Card title="✂️ Tokenization Demosu">
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -1585,7 +1505,7 @@ function TokenizationTab() {
                 fontFamily: "monospace",
               }}
             >
-              {t === " " ? "â–«" : t}
+              {t === " " ? "▫" : t}
             </span>
           ))}
         </div>
@@ -1600,28 +1520,28 @@ function TokenizationTab() {
           }}
         >
           <div>
-            <span style={{ color: COLORS.textMuted, fontSize: 12 }}>Token SayÄ±sÄ±:</span>{" "}
+            <span style={{ color: COLORS.textMuted, fontSize: 12 }}>Token Sayısı:</span>{" "}
             <span style={{ color: COLORS.accent, fontWeight: 700 }}>{toks.length}</span>
           </div>
           <div>
-            <span style={{ color: COLORS.textMuted, fontSize: 12 }}>YÃ¶ntem:</span>{" "}
+            <span style={{ color: COLORS.textMuted, fontSize: 12 }}>Yöntem:</span>{" "}
             <span style={{ color: COLORS.accentBlue, fontWeight: 500 }}>
               {method === "word"
-                ? "Kelime BazlÄ±"
+                ? "Kelime Bazlı"
                 : method === "char"
-                ? "Karakter BazlÄ±"
+                ? "Karakter Bazlı"
                 : method === "subword"
-                ? "Alt Kelime BazlÄ±"
-                : "CÃ¼mle BazlÄ±"}
+                ? "Alt Kelime Bazlı"
+                : "Cümle Bazlı"}
             </span>
           </div>
         </div>
       </Card>
 
       {/* Tokenizer Methods */}
-      <Card title="ðŸ”§ PopÃ¼ler Tokenizer YÃ¶ntemleri">
+      <Card title="🔧 Popüler Tokenizer Yöntemleri">
         <div style={{ color: COLORS.textMuted, fontSize: 12, marginBottom: 12 }}>
-          Bir yÃ¶nteme tÄ±klayarak adÄ±m adÄ±m Ã¶rneÄŸini gÃ¶rÃ¼n
+          Bir yönteme tıklayarak adım adım örneğini görün
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           {tokenizerMethods.map((m, i) => {
@@ -1644,7 +1564,7 @@ function TokenizationTab() {
                   <div style={{ color: m.color, fontWeight: 600, marginBottom: 4, fontSize: 14 }}>
                     {m.name}
                   </div>
-                  <span style={{ color: COLORS.textMuted, fontSize: 12 }}>{isExpanded ? "â–¼" : "â–¶"}</span>
+                  <span style={{ color: COLORS.textMuted, fontSize: 12 }}>{isExpanded ? "▼" : "▶"}</span>
                 </div>
                 <div style={{ color: COLORS.text, fontSize: 12, lineHeight: 1.5, marginBottom: 6 }}>
                   {m.desc}
@@ -1717,10 +1637,10 @@ function TokenizationTab() {
       </Card>
 
       {/* Self Attention Demo */}
-      <Card title="ðŸŽ¯ Self-Attention MekanizmasÄ±">
+      <Card title="🎯 Self-Attention Mekanizması">
         <InfoBox type="info">
-          Bir token iÅŸlenirken, cÃ¼mledeki diÄŸer token'lara ne kadar "dikkat" ettiÄŸini gÃ¶sterir.
-          Bir token'a tÄ±klayÄ±n!
+          Bir token işlenirken, cümledeki diğer token'lara ne kadar "dikkat" ettiğini gösterir.
+          Bir token'a tıklayın!
         </InfoBox>
         <input
           type="text"
@@ -1802,8 +1722,8 @@ function TokenizationTab() {
               color: COLORS.text,
             }}
           >
-            <strong style={{ color: COLORS.accent }}>"{saTokens[saSelected]}"</strong> token'Ä±
-            iÅŸlenirken, cÃ¼mledeki diÄŸer token'lara olan dikkat aÄŸÄ±rlÄ±klarÄ± yukarÄ±da gÃ¶sterilmektedir.
+            <strong style={{ color: COLORS.accent }}>"{saTokens[saSelected]}"</strong> token'ı
+            işlenirken, cümledeki diğer token'lara olan dikkat ağırlıkları yukarıda gösterilmektedir.
           </div>
         )}
       </Card>
@@ -1825,14 +1745,14 @@ function LLMTab() {
 
   // Pre-training simulation
   const defaultSentences = [
-    { text: "BugÃ¼n hava Ã§ok ___", options: ["gÃ¼zel", "kÃ¶tÃ¼", "soÄŸuk", "sÄ±cak", "gÃ¼neÅŸli"], correct: 0 },
-    { text: "Kediler Ã§ok ___ hayvanlardÄ±r", options: ["sevimli", "tehlikeli", "bÃ¼yÃ¼k", "hÄ±zlÄ±", "aÄŸÄ±r"], correct: 0 },
-    { text: "TÃ¼rkiye'nin baÅŸkenti ___", options: ["Ankara", "Ä°stanbul", "Ä°zmir", "Bursa", "Antalya"], correct: 0 },
-    { text: "Sabah kahvaltÄ±da ___ iÃ§erim", options: ["Ã§ay", "su", "kahve", "sÃ¼t", "ayran"], correct: 0 },
-    { text: "GÃ¼neÅŸ ___ doÄŸar", options: ["doÄŸudan", "batÄ±dan", "kuzeyden", "gÃ¼neyden", "yukarÄ±dan"], correct: 0 },
-    { text: "YaÄŸmur yaÄŸÄ±nca ___ kullanÄ±rÄ±z", options: ["ÅŸemsiye", "gÃ¼neÅŸ gÃ¶zlÃ¼ÄŸÃ¼", "mayo", "terlik", "eldiven"], correct: 0 },
-    { text: "Kitap okumak ___ geliÅŸtirir", options: ["zihni", "kaslarÄ±", "boyu", "hÄ±zÄ±", "aÄŸÄ±rlÄ±ÄŸÄ±"], correct: 0 },
-    { text: "KÄ±ÅŸ mevsiminde hava ___ olur", options: ["soÄŸuk", "sÄ±cak", "Ä±lÄ±k", "nemli", "kuru"], correct: 0 },
+    { text: "Bugün hava çok ___", options: ["güzel", "kötü", "soğuk", "sıcak", "güneşli"], correct: 0 },
+    { text: "Kediler çok ___ hayvanlardır", options: ["sevimli", "tehlikeli", "büyük", "hızlı", "ağır"], correct: 0 },
+    { text: "Türkiye'nin başkenti ___", options: ["Ankara", "İstanbul", "İzmir", "Bursa", "Antalya"], correct: 0 },
+    { text: "Sabah kahvaltıda ___ içerim", options: ["çay", "su", "kahve", "süt", "ayran"], correct: 0 },
+    { text: "Güneş ___ doğar", options: ["doğudan", "batıdan", "kuzeyden", "güneyden", "yukarıdan"], correct: 0 },
+    { text: "Yağmur yağınca ___ kullanırız", options: ["şemsiye", "güneş gözlüğü", "mayo", "terlik", "eldiven"], correct: 0 },
+    { text: "Kitap okumak ___ geliştirir", options: ["zihni", "kasları", "boyu", "hızı", "ağırlığı"], correct: 0 },
+    { text: "Kış mevsiminde hava ___ olur", options: ["soğuk", "sıcak", "ılık", "nemli", "kuru"], correct: 0 },
   ];
   const [ptSentences, setPtSentences] = useState(defaultSentences);
   const [ptIndex, setPtIndex] = useState(0);
@@ -1858,57 +1778,57 @@ function LLMTab() {
       name: "Duygu Analizi",
       examples: [
         { input: "Bu film harika!", label: "Pozitif" },
-        { input: "Ã‡ok kÃ¶tÃ¼ bir deneyim", label: "Negatif" },
-        { input: "Fiyat makul ama kalite dÃ¼ÅŸÃ¼k", label: "Karma" },
-        { input: "MÃ¼kemmel mÃ¼ÅŸteri hizmeti", label: "Pozitif" },
-        { input: "ÃœrÃ¼n beklediÄŸim gibi deÄŸil", label: "Negatif" },
+        { input: "Çok kötü bir deneyim", label: "Negatif" },
+        { input: "Fiyat makul ama kalite düşük", label: "Karma" },
+        { input: "Mükemmel müşteri hizmeti", label: "Pozitif" },
+        { input: "Ürün beklediğim gibi değil", label: "Negatif" },
       ],
-      testPlaceholder: "Bir yorum yazÄ±p modeli test edin...",
-      defaultTest: "Bu restoran gerÃ§ekten Ã§ok lezzetli",
+      testPlaceholder: "Bir yorum yazıp modeli test edin...",
+      defaultTest: "Bu restoran gerçekten çok lezzetli",
       predict: (text) => {
-        if (text.match(/gÃ¼zel|harika|mÃ¼kemmel|iyi|lezzetli|sÃ¼per|baÅŸarÄ±lÄ±|seviyorum|muhteÅŸem|enfes|beÄŸendim|tavsiye/i)) return "Pozitif";
-        if (text.match(/kÃ¶tÃ¼|berbat|rezalet|fena|korkunÃ§|nefret|beÄŸenmedim|piÅŸman|kÄ±rÄ±k|bozuk|yetersiz/i)) return "Negatif";
+        if (text.match(/güzel|harika|mükemmel|iyi|lezzetli|süper|başarılı|seviyorum|muhteşem|enfes|beğendim|tavsiye/i)) return "Pozitif";
+        if (text.match(/kötü|berbat|rezalet|fena|korkunç|nefret|beğenmedim|pişman|kırık|bozuk|yetersiz/i)) return "Negatif";
         return "Karma";
       },
     },
     ner: {
-      name: "VarlÄ±k Ä°smi TanÄ±ma (NER)",
+      name: "Varlık İsmi Tanıma (NER)",
       examples: [
-        { input: "Ahmet dÃ¼n Ä°stanbul'a gitti", label: "Ahmetâ†’KÄ°ÅžÄ°, Ä°stanbulâ†’YER" },
-        { input: "Apple yeni iPhone'u tanÄ±ttÄ±", label: "Appleâ†’ÅžÄ°RKET, iPhoneâ†’ÃœRÃœN" },
-        { input: "TÃ¼rkiye Cumhuriyeti 1923'te kuruldu", label: "TÃ¼rkiye Cumhuriyetiâ†’ORG, 1923â†’TARÄ°H" },
-        { input: "Dr. AyÅŸe YÄ±lmaz hastanede Ã§alÄ±ÅŸÄ±yor", label: "AyÅŸe YÄ±lmazâ†’KÄ°ÅžÄ°" },
-        { input: "Tesla'nÄ±n hisseleri %5 yÃ¼kseldi", label: "Teslaâ†’ÅžÄ°RKET" },
+        { input: "Ahmet dün İstanbul'a gitti", label: "Ahmet→KİŞİ, İstanbul→YER" },
+        { input: "Apple yeni iPhone'u tanıttı", label: "Apple→ŞİRKET, iPhone→ÜRÜN" },
+        { input: "Türkiye Cumhuriyeti 1923'te kuruldu", label: "Türkiye Cumhuriyeti→ORG, 1923→TARİH" },
+        { input: "Dr. Ayşe Yılmaz hastanede çalışıyor", label: "Ayşe Yılmaz→KİŞİ" },
+        { input: "Tesla'nın hisseleri %5 yükseldi", label: "Tesla→ŞİRKET" },
       ],
-      testPlaceholder: "Bir cÃ¼mle yazÄ±p varlÄ±klarÄ± bulun...",
-      defaultTest: "Elon Musk dÃ¼n Berlin'de konuÅŸma yaptÄ±",
+      testPlaceholder: "Bir cümle yazıp varlıkları bulun...",
+      defaultTest: "Elon Musk dün Berlin'de konuşma yaptı",
       predict: (text) => {
         const entities = [];
         const words = text.split(/\s+/);
         words.forEach(w => {
-          const clean = w.replace(/[^a-zA-ZÃ§ÄŸÄ±Ã¶ÅŸÃ¼Ã‡ÄžÄ°Ã–ÅžÃœ]/g, "");
+          const clean = w.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ]/g, "");
           if (clean && clean[0] === clean[0].toUpperCase() && clean.length > 1) {
-            entities.push(`${clean}â†’KÄ°ÅžÄ°/YER`);
+            entities.push(`${clean}→KİŞİ/YER`);
           }
         });
-        return entities.length > 0 ? entities.join(", ") : "VarlÄ±k bulunamadÄ±";
+        return entities.length > 0 ? entities.join(", ") : "Varlık bulunamadı";
       },
     },
     summarize: {
-      name: "Metin Ã–zetleme",
+      name: "Metin Özetleme",
       examples: [
-        { input: "Yapay zeka, insan zekasÄ±nÄ± taklit eden sistemlerdir. Makine Ã¶ÄŸrenmesi, derin Ã¶ÄŸrenme ve doÄŸal dil iÅŸleme gibi alt dallarÄ± vardÄ±r.", label: "Ã–zet: YZ insan zekasÄ±nÄ± taklit eder; ML, DL, NLP alt dallarÄ±dÄ±r." },
-        { input: "Python, 1991'de Guido van Rossum tarafÄ±ndan geliÅŸtirilmiÅŸ bir programlama dilidir. Basit sÃ¶zdizimi ile bilinir.", label: "Ã–zet: Python, 1991'de geliÅŸtirilen basit sÃ¶zdizimli bir dildir." },
-        { input: "Ä°klim deÄŸiÅŸikliÄŸi sera gazlarÄ±nÄ±n artmasÄ±yla hÄ±zlanmaktadÄ±r. KÃ¼resel sÄ±caklÄ±klar son 100 yÄ±lda 1Â°C arttÄ±.", label: "Ã–zet: Sera gazlarÄ± iklim deÄŸiÅŸikliÄŸini hÄ±zlandÄ±rÄ±yor, sÄ±caklÄ±k 1Â°C arttÄ±." },
-        { input: "Blockchain, merkezi olmayan ve ÅŸeffaf bir kayÄ±t tutma teknolojisidir. Bitcoin'in temelini oluÅŸturur.", label: "Ã–zet: Blockchain merkezi olmayan ÅŸeffaf kayÄ±t teknolojisidir." },
-        { input: "Elektrikli araÃ§lar fosil yakÄ±tlara alternatif olarak geliÅŸtirilmektedir. Batarya teknolojisi hÄ±zla ilerliyor.", label: "Ã–zet: EV'ler fosil yakÄ±t alternatifi, batarya teknolojisi geliÅŸiyor." },
+        { input: "Yapay zeka, insan zekasını taklit eden sistemlerdir. Makine öğrenmesi, derin öğrenme ve doğal dil işleme gibi alt dalları vardır.", label: "Özet: YZ insan zekasını taklit eder; ML, DL, NLP alt dallarıdır." },
+        { input: "Python, 1991'de Guido van Rossum tarafından geliştirilmiş bir programlama dilidir. Basit sözdizimi ile bilinir.", label: "Özet: Python, 1991'de geliştirilen basit sözdizimli bir dildir." },
+        { input: "İklim değişikliği sera gazlarının artmasıyla hızlanmaktadır. Küresel sıcaklıklar son 100 yılda 1°C arttı.", label: "Özet: Sera gazları iklim değişikliğini hızlandırıyor, sıcaklık 1°C arttı." },
+        { input: "Blockchain, merkezi olmayan ve şeffaf bir kayıt tutma teknolojisidir. Bitcoin'in temelini oluşturur.", label: "Özet: Blockchain merkezi olmayan şeffaf kayıt teknolojisidir." },
+        { input: "Elektrikli araçlar fosil yakıtlara alternatif olarak geliştirilmektedir. Batarya teknolojisi hızla ilerliyor.", label: "Özet: EV'ler fosil yakıt alternatifi, batarya teknolojisi gelişiyor." },
       ],
-      testPlaceholder: "Ã–zetlenecek bir metin yazÄ±n...",
-      defaultTest: "Transformer mimarisi 2017'de Google tarafÄ±ndan tanÄ±tÄ±ldÄ±. Attention mekanizmasÄ± ile Ã§alÄ±ÅŸÄ±r ve NLP'de devrim yarattÄ±.",
+      testPlaceholder: "Özetlenecek bir metin yazın...",
+      defaultTest: "Transformer mimarisi 2017'de Google tarafından tanıtıldı. Attention mekanizması ile çalışır ve NLP'de devrim yarattı.",
       predict: (text) => {
         const words = text.split(/\s+/);
         if (words.length <= 5) return text;
-        return "Ã–zet: " + words.slice(0, Math.ceil(words.length * 0.4)).join(" ") + "...";
+        return "Özet: " + words.slice(0, Math.ceil(words.length * 0.4)).join(" ") + "...";
       },
     },
   };
@@ -1927,27 +1847,27 @@ function LLMTab() {
   // RLHF simulation
   const rlhfScenarios = [
     {
-      question: "Python'da bir listeyi nasÄ±l sÄ±ralarÄ±m?",
+      question: "Python'da bir listeyi nasıl sıralarım?",
       responses: [
-        { id: "A", text: "sorted() fonksiyonu kullanabilirsiniz. Ã–rnek:\n\nliste = [3, 1, 4, 1, 5]\nsirali = sorted(liste)\nprint(sirali)  # [1, 1, 3, 4, 5]\n\nYerinde sÄ±ralama iÃ§in liste.sort() da kullanÄ±labilir.\nsorted() orijinal listeyi deÄŸiÅŸtirmez, yeni liste dÃ¶ndÃ¼rÃ¼r.", quality: "high" },
+        { id: "A", text: "sorted() fonksiyonu kullanabilirsiniz. Örnek:\n\nliste = [3, 1, 4, 1, 5]\nsirali = sorted(liste)\nprint(sirali)  # [1, 1, 3, 4, 5]\n\nYerinde sıralama için liste.sort() da kullanılabilir.\nsorted() orijinal listeyi değiştirmez, yeni liste döndürür.", quality: "high" },
         { id: "B", text: "sort() kullan.", quality: "low" },
-        { id: "C", text: "Python'da sÄ±ralama iÃ§in sorted() veya .sort() metodu kullanÄ±lÄ±r. sorted() yeni liste dÃ¶ndÃ¼rÃ¼r, .sort() yerinde sÄ±ralar.", quality: "medium" },
+        { id: "C", text: "Python'da sıralama için sorted() veya .sort() metodu kullanılır. sorted() yeni liste döndürür, .sort() yerinde sıralar.", quality: "medium" },
       ],
     },
     {
-      question: "Makine Ã¶ÄŸrenmesi ile derin Ã¶ÄŸrenme arasÄ±ndaki fark nedir?",
+      question: "Makine öğrenmesi ile derin öğrenme arasındaki fark nedir?",
       responses: [
-        { id: "A", text: "Makine Ã¶ÄŸrenmesi (ML), veriden Ã¶rÃ¼ntÃ¼ Ã¶ÄŸrenen algoritmalar genel kategorisidir.\n\nDerin Ã¶ÄŸrenme (DL), ML'nin bir alt dalÄ±dÄ±r ve Ã§ok katmanlÄ± sinir aÄŸlarÄ± kullanÄ±r.\n\nTemel farklar:\n- ML: Ã–zellik mÃ¼hendisliÄŸi gerektirir\n- DL: Ã–zellikleri otomatik Ã¶ÄŸrenir\n- DL daha fazla veri ve hesaplama gÃ¼cÃ¼ gerektirir\n- DL gÃ¶rÃ¼ntÃ¼, ses, metin gibi yapÄ±landÄ±rÄ±lmamÄ±ÅŸ veride Ã¼stÃ¼ndÃ¼r", quality: "high" },
-        { id: "B", text: "Derin Ã¶ÄŸrenme daha iyidir.", quality: "low" },
-        { id: "C", text: "ML algoritmalar kullanÄ±r, DL sinir aÄŸlarÄ± kullanÄ±r. DL, ML'nin alt dalÄ±dÄ±r ve daha fazla veri gerektirir.", quality: "medium" },
+        { id: "A", text: "Makine öğrenmesi (ML), veriden örüntü öğrenen algoritmalar genel kategorisidir.\n\nDerin öğrenme (DL), ML'nin bir alt dalıdır ve çok katmanlı sinir ağları kullanır.\n\nTemel farklar:\n- ML: Özellik mühendisliği gerektirir\n- DL: Özellikleri otomatik öğrenir\n- DL daha fazla veri ve hesaplama gücü gerektirir\n- DL görüntü, ses, metin gibi yapılandırılmamış veride üstündür", quality: "high" },
+        { id: "B", text: "Derin öğrenme daha iyidir.", quality: "low" },
+        { id: "C", text: "ML algoritmalar kullanır, DL sinir ağları kullanır. DL, ML'nin alt dalıdır ve daha fazla veri gerektirir.", quality: "medium" },
       ],
     },
     {
-      question: "REST API nedir ve nasÄ±l Ã§alÄ±ÅŸÄ±r?",
+      question: "REST API nedir ve nasıl çalışır?",
       responses: [
-        { id: "A", text: "REST (Representational State Transfer), web servisleri iÃ§in bir mimari stildir.\n\nTemel prensipler:\n- Stateless: Her istek baÄŸÄ±msÄ±zdÄ±r\n- HTTP metotlarÄ±: GET (oku), POST (oluÅŸtur), PUT (gÃ¼ncelle), DELETE (sil)\n- URL tabanlÄ± kaynak adresleme\n\nÃ–rnek:\nGET /api/users â†’ TÃ¼m kullanÄ±cÄ±larÄ± getir\nPOST /api/users â†’ Yeni kullanÄ±cÄ± oluÅŸtur\nGET /api/users/1 â†’ ID=1 kullanÄ±cÄ±yÄ± getir", quality: "high" },
-        { id: "B", text: "API'dir, veri alÄ±ÅŸveriÅŸi yapar.", quality: "low" },
-        { id: "C", text: "REST, HTTP protokolÃ¼ Ã¼zerinden Ã§alÄ±ÅŸan bir web servis mimarisidir. GET, POST, PUT, DELETE metotlarÄ±nÄ± kullanÄ±r ve stateless'tÄ±r.", quality: "medium" },
+        { id: "A", text: "REST (Representational State Transfer), web servisleri için bir mimari stildir.\n\nTemel prensipler:\n- Stateless: Her istek bağımsızdır\n- HTTP metotları: GET (oku), POST (oluştur), PUT (güncelle), DELETE (sil)\n- URL tabanlı kaynak adresleme\n\nÖrnek:\nGET /api/users → Tüm kullanıcıları getir\nPOST /api/users → Yeni kullanıcı oluştur\nGET /api/users/1 → ID=1 kullanıcıyı getir", quality: "high" },
+        { id: "B", text: "API'dir, veri alışverişi yapar.", quality: "low" },
+        { id: "C", text: "REST, HTTP protokolü üzerinden çalışan bir web servis mimarisidir. GET, POST, PUT, DELETE metotlarını kullanır ve stateless'tır.", quality: "medium" },
       ],
     },
   ];
@@ -1961,39 +1881,39 @@ function LLMTab() {
 
   const stages = {
     pretrain: {
-      title: "Pre-training (Ã–n EÄŸitim)",
+      title: "Pre-training (Ön Eğitim)",
       color: COLORS.accentBlue,
-      desc: 'BÃ¼yÃ¼k metin verisi Ã¼zerinde "sonraki kelimeyi tahmin et" gÃ¶revi ile eÄŸitilir. Etiketli veriye gerek yoktur.',
+      desc: 'Büyük metin verisi üzerinde "sonraki kelimeyi tahmin et" görevi ile eğitilir. Etiketli veriye gerek yoktur.',
       details: [
-        "BÃ¼yÃ¼k metin verisi (internet, kitaplar, vs.)",
-        "Ã–z-denetimli Ã¶ÄŸrenme (self-supervised)",
-        'GÃ¶rev: "Sonraki kelimeyi tahmin et"',
-        "Milyarlarca parametre Ã¶ÄŸrenilir",
-        "Ã‡Ä±ktÄ±: Temel model (foundation model)",
+        "Büyük metin verisi (internet, kitaplar, vs.)",
+        "Öz-denetimli öğrenme (self-supervised)",
+        'Görev: "Sonraki kelimeyi tahmin et"',
+        "Milyarlarca parametre öğrenilir",
+        "Çıktı: Temel model (foundation model)",
       ],
     },
     finetune: {
-      title: "Fine-tuning (Ä°nce Ayar)",
+      title: "Fine-tuning (İnce Ayar)",
       color: COLORS.accentPurple,
-      desc: "Ã–n eÄŸitimden sonra, belirli gÃ¶revler iÃ§in daha kÃ¼Ã§Ã¼k ve Ã¶zel veri setleriyle modele ince ayar yapÄ±lÄ±r.",
+      desc: "Ön eğitimden sonra, belirli görevler için daha küçük ve özel veri setleriyle modele ince ayar yapılır.",
       details: [
-        "Ã–zel/etiketli veri seti kullanÄ±lÄ±r",
-        "Denetimli Ã¶ÄŸrenme (supervised learning)",
-        "Belirli bir gÃ¶reve Ã¶zelleÅŸtirilir",
+        "Özel/etiketli veri seti kullanılır",
+        "Denetimli öğrenme (supervised learning)",
+        "Belirli bir göreve özelleştirilir",
         "Daha az veri ve hesaplama gerektirir",
-        "Ã–rn: Soru-Cevap, Ã¶zetleme, Ã§eviri",
+        "Örn: Soru-Cevap, özetleme, çeviri",
       ],
     },
     rlhf: {
-      title: "RLHF (Ä°nsan Geri Bildirimi ile PekiÅŸtirmeli Ã–ÄŸrenme)",
+      title: "RLHF (İnsan Geri Bildirimi ile Pekiştirmeli Öğrenme)",
       color: COLORS.accent,
-      desc: "Ä°nsan deÄŸerlendiriciler modelin Ã§Ä±ktÄ±larÄ±nÄ± sÄ±ralar, model bu geri bildirimle hizalanÄ±r.",
+      desc: "İnsan değerlendiriciler modelin çıktılarını sıralar, model bu geri bildirimle hizalanır.",
       details: [
-        "1. Model birden fazla yanÄ±t Ã¼retir",
-        "2. Ä°nsan deÄŸerlendiriciler en iyiyi seÃ§er",
-        "3. Ã–dÃ¼l modeli eÄŸitilir",
-        "4. PPO ile model gÃ¼ncellenir",
-        "SonuÃ§: Daha yararlÄ±, gÃ¼venli cevaplar",
+        "1. Model birden fazla yanıt üretir",
+        "2. İnsan değerlendiriciler en iyiyi seçer",
+        "3. Ödül modeli eğitilir",
+        "4. PPO ile model güncellenir",
+        "Sonuç: Daha yararlı, güvenli cevaplar",
       ],
     },
   };
@@ -2001,40 +1921,40 @@ function LLMTab() {
   const evalData = {
     cost: {
       title: "Maliyet",
-      icon: "ðŸ’°",
+      icon: "💰",
       models: [
-        { name: "GPT-4o", score: 6, note: "Orta-yÃ¼ksek" },
+        { name: "GPT-4o", score: 6, note: "Orta-yüksek" },
         { name: "Claude 3.5", score: 5, note: "Orta" },
-        { name: "Gemini 1.5", score: 4, note: "DÃ¼ÅŸÃ¼k-orta" },
-        { name: "LLaMA 3", score: 9, note: "Ãœcretsiz (aÃ§Ä±k kaynak)" },
-        { name: "Mistral", score: 8, note: "DÃ¼ÅŸÃ¼k" },
+        { name: "Gemini 1.5", score: 4, note: "Düşük-orta" },
+        { name: "LLaMA 3", score: 9, note: "Ücretsiz (açık kaynak)" },
+        { name: "Mistral", score: 8, note: "Düşük" },
       ],
     },
     privacy: {
       title: "Gizlilik",
-      icon: "ðŸ”’",
+      icon: "🔒",
       models: [
-        { name: "GPT-4o", score: 6, note: "Cloud tabanlÄ±" },
-        { name: "Claude 3.5", score: 7, note: "Ä°yi veri politikasÄ±" },
+        { name: "GPT-4o", score: 6, note: "Cloud tabanlı" },
+        { name: "Claude 3.5", score: 7, note: "İyi veri politikası" },
         { name: "Gemini 1.5", score: 5, note: "Google ekosistemi" },
-        { name: "LLaMA 3", score: 10, note: "Yerel Ã§alÄ±ÅŸtÄ±rÄ±labilir" },
-        { name: "Mistral", score: 9, note: "Yerel Ã§alÄ±ÅŸtÄ±rÄ±labilir" },
+        { name: "LLaMA 3", score: 10, note: "Yerel çalıştırılabilir" },
+        { name: "Mistral", score: 9, note: "Yerel çalıştırılabilir" },
       ],
     },
     performance: {
       title: "Performans",
-      icon: "ðŸ“Š",
+      icon: "📊",
       models: [
-        { name: "GPT-4o", score: 9, note: "En yÃ¼ksek" },
-        { name: "Claude 3.5", score: 9, note: "Ã‡ok yÃ¼ksek" },
-        { name: "Gemini 1.5", score: 8, note: "YÃ¼ksek" },
-        { name: "LLaMA 3", score: 7, note: "Ä°yi" },
-        { name: "Mistral", score: 7, note: "Ä°yi" },
+        { name: "GPT-4o", score: 9, note: "En yüksek" },
+        { name: "Claude 3.5", score: 9, note: "Çok yüksek" },
+        { name: "Gemini 1.5", score: 8, note: "Yüksek" },
+        { name: "LLaMA 3", score: 7, note: "İyi" },
+        { name: "Mistral", score: 7, note: "İyi" },
       ],
     },
     context: {
-      title: "BaÄŸlam UzunluÄŸu",
-      icon: "ðŸ“",
+      title: "Bağlam Uzunluğu",
+      icon: "📏",
       models: [
         { name: "GPT-4o", score: 8, note: "128K token" },
         { name: "Claude 3.5", score: 9, note: "200K token" },
@@ -2044,14 +1964,14 @@ function LLMTab() {
       ],
     },
     speed: {
-      title: "HÄ±z",
-      icon: "âš¡",
+      title: "Hız",
+      icon: "⚡",
       models: [
-        { name: "GPT-4o", score: 9, note: "Ã‡ok hÄ±zlÄ±" },
-        { name: "Claude 3.5", score: 7, note: "HÄ±zlÄ±" },
-        { name: "Gemini 1.5", score: 8, note: "HÄ±zlÄ±" },
-        { name: "LLaMA 3", score: 6, note: "DonanÄ±ma baÄŸlÄ±" },
-        { name: "Mistral", score: 8, note: "Ã‡ok hÄ±zlÄ±" },
+        { name: "GPT-4o", score: 9, note: "Çok hızlı" },
+        { name: "Claude 3.5", score: 7, note: "Hızlı" },
+        { name: "Gemini 1.5", score: 8, note: "Hızlı" },
+        { name: "LLaMA 3", score: 6, note: "Donanıma bağlı" },
+        { name: "Mistral", score: 8, note: "Çok hızlı" },
       ],
     },
   };
@@ -2100,14 +2020,14 @@ function LLMTab() {
           fontWeight: 700,
         }}
       >
-        LLM Mimarisi & DeÄŸerlendirme
+        LLM Mimarisi & Değerlendirme
       </h2>
       <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
-        BÃ¼yÃ¼k Dil Modellerinin eÄŸitim sÃ¼reÃ§leri ve deÄŸerlendirme kriterleri.
+        Büyük Dil Modellerinin eğitim süreçleri ve değerlendirme kriterleri.
       </p>
 
       {/* Training Pipeline */}
-      <Card title="ðŸŽ“ LLM EÄŸitim Pipeline">
+      <Card title="🎓 LLM Eğitim Pipeline">
         <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
           {Object.entries(stages).map(([key, s]) => (
             <Button
@@ -2173,21 +2093,21 @@ function LLMTab() {
           }}
         >
           {[
-            { label: "BÃ¼yÃ¼k Veri", color: COLORS.textMuted },
-            { label: "â†’" },
+            { label: "Büyük Veri", color: COLORS.textMuted },
+            { label: "→" },
             { label: "Pre-training", color: COLORS.accentBlue },
-            { label: "â†’" },
+            { label: "→" },
             { label: "Temel Model", color: COLORS.textMuted },
-            { label: "â†’" },
+            { label: "→" },
             { label: "Fine-tuning", color: COLORS.accentPurple },
-            { label: "â†’" },
+            { label: "→" },
             { label: "RLHF", color: COLORS.accent },
-            { label: "â†’" },
-            { label: "HizalanmÄ±ÅŸ Model", color: COLORS.accentOrange },
+            { label: "→" },
+            { label: "Hizalanmış Model", color: COLORS.accentOrange },
           ].map((item, i) =>
-            item.label === "â†’" ? (
+            item.label === "→" ? (
               <span key={i} style={{ color: COLORS.textMuted, fontSize: 18 }}>
-                â†’
+                →
               </span>
             ) : (
               <div
@@ -2214,10 +2134,10 @@ function LLMTab() {
 
       {/* Pre-training Simulation */}
       {activeStage === "pretrain" && (
-        <Card title="ðŸŽ® Pre-training SimÃ¼lasyonu: Sonraki Kelimeyi Tahmin Et">
+        <Card title="🎮 Pre-training Simülasyonu: Sonraki Kelimeyi Tahmin Et">
           <InfoBox type="info">
-            Pre-training sÄ±rasÄ±nda model, cÃ¼mledeki maskelenmiÅŸ kelimeyi tahmin etmeye Ã§alÄ±ÅŸÄ±r.
-            Siz de modelin rolÃ¼ne geÃ§in! Her cÃ¼mlenin kendine ait doÄŸru cevabÄ± vardÄ±r.
+            Pre-training sırasında model, cümledeki maskelenmiş kelimeyi tahmin etmeye çalışır.
+            Siz de modelin rolüne geçin! Her cümlenin kendine ait doğru cevabı vardır.
           </InfoBox>
 
           {/* Sentence display */}
@@ -2230,7 +2150,7 @@ function LLMTab() {
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <div style={{ color: COLORS.textMuted, fontSize: 11 }}>
-                CÃ¼mle {(ptIndex % ptSentences.length) + 1} / {ptSentences.length}
+                Cümle {(ptIndex % ptSentences.length) + 1} / {ptSentences.length}
               </div>
               <Badge text={`Epoch ${ptEpoch}`} color={COLORS.accentBlue} />
             </div>
@@ -2250,7 +2170,7 @@ function LLMTab() {
             </div>
             {ptRevealed && ptSelected !== currentPtSentence.correct && (
               <div style={{ color: COLORS.accent, fontSize: 14, marginTop: 8 }}>
-                DoÄŸru cevap: <strong>{currentPtSentence.options[currentPtSentence.correct]}</strong>
+                Doğru cevap: <strong>{currentPtSentence.options[currentPtSentence.correct]}</strong>
               </div>
             )}
           </div>
@@ -2258,7 +2178,7 @@ function LLMTab() {
           {/* Options */}
           <div style={{ marginBottom: 16 }}>
             <div style={{ color: COLORS.textDim, fontSize: 12, marginBottom: 8 }}>
-              Model tahminleri (olasÄ±lÄ±k daÄŸÄ±lÄ±mÄ±):
+              Model tahminleri (olasılık dağılımı):
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {currentPtSentence.options.map((opt, i) => {
@@ -2317,8 +2237,8 @@ function LLMTab() {
                     }}>
                       {(prob * 100).toFixed(1)}%
                     </div>
-                    {ptRevealed && isCorrectAnswer && <span style={{ color: COLORS.accent, fontSize: 14 }}>âœ“</span>}
-                    {ptRevealed && isSelected && !isCorrectAnswer && <span style={{ color: COLORS.accentRed, fontSize: 14 }}>âœ—</span>}
+                    {ptRevealed && isCorrectAnswer && <span style={{ color: COLORS.accent, fontSize: 14 }}>✓</span>}
+                    {ptRevealed && isSelected && !isCorrectAnswer && <span style={{ color: COLORS.accentRed, fontSize: 14 }}>✗</span>}
                   </div>
                 );
               })}
@@ -2329,10 +2249,10 @@ function LLMTab() {
             <div style={{ marginBottom: 16 }}>
               <InfoBox type={ptSelected === currentPtSentence.correct ? "success" : "warning"}>
                 {ptSelected === currentPtSentence.correct
-                  ? "âœ… DoÄŸru! Model de zamanla bu tahminini gÃ¼Ã§lendirir."
-                  : `âŒ DoÄŸru cevap "${currentPtSentence.options[currentPtSentence.correct]}". Model hatasÄ±ndan Ã¶ÄŸrenir â€” sonraki epoch'ta doÄŸru cevabÄ±n olasÄ±lÄ±ÄŸÄ± artacak.`}
+                  ? "✅ Doğru! Model de zamanla bu tahminini güçlendirir."
+                  : `❌ Doğru cevap "${currentPtSentence.options[currentPtSentence.correct]}". Model hatasından öğrenir — sonraki epoch'ta doğru cevabın olasılığı artacak.`}
                 <br />
-                <strong>Backpropagation:</strong> Hata gradyanÄ± hesaplanÄ±r â†’ AÄŸÄ±rlÄ±klar gÃ¼ncellenir â†’ "{currentPtSentence.options[currentPtSentence.correct]}" olasÄ±lÄ±ÄŸÄ± artar.
+                <strong>Backpropagation:</strong> Hata gradyanı hesaplanır → Ağırlıklar güncellenir → "{currentPtSentence.options[currentPtSentence.correct]}" olasılığı artar.
               </InfoBox>
               <Button
                 onClick={() => {
@@ -2346,7 +2266,7 @@ function LLMTab() {
                 active
                 style={{ background: `${COLORS.accentBlue}22` }}
               >
-                â–¶ Sonraki CÃ¼mle (Epoch {ptEpoch + 1})
+                ▶ Sonraki Cümle (Epoch {ptEpoch + 1})
               </Button>
             </div>
           )}
@@ -2358,11 +2278,11 @@ function LLMTab() {
               <div style={{ color: COLORS.accentBlue, fontSize: 22, fontWeight: 700 }}>{ptEpoch}</div>
             </div>
             <div style={{ background: COLORS.surfaceLight, borderRadius: 8, padding: 12, flex: 1, textAlign: "center" }}>
-              <div style={{ color: COLORS.textMuted, fontSize: 11 }}>DoÄŸru / Toplam</div>
+              <div style={{ color: COLORS.textMuted, fontSize: 11 }}>Doğru / Toplam</div>
               <div style={{ color: COLORS.accent, fontSize: 22, fontWeight: 700 }}>{ptCorrect}/{ptEpoch}</div>
             </div>
             <div style={{ background: COLORS.surfaceLight, borderRadius: 8, padding: 12, flex: 1, textAlign: "center" }}>
-              <div style={{ color: COLORS.textMuted, fontSize: 11 }}>DoÄŸruluk</div>
+              <div style={{ color: COLORS.textMuted, fontSize: 11 }}>Doğruluk</div>
               <div style={{ color: ptEpoch > 0 && ptCorrect / ptEpoch > 0.6 ? COLORS.accent : COLORS.accentOrange, fontSize: 22, fontWeight: 700 }}>
                 {ptEpoch > 0 ? ((ptCorrect / ptEpoch) * 100).toFixed(0) : 0}%
               </div>
@@ -2385,14 +2305,14 @@ function LLMTab() {
               }}
               color={COLORS.accentOrange}
             >
-              ðŸ”„ SÄ±fÄ±rla
+              🔄 Sıfırla
             </Button>
             <Button
               onClick={() => setPtShowCustom(!ptShowCustom)}
               active={ptShowCustom}
               color={COLORS.accentPurple}
             >
-              âž• Ã–zel CÃ¼mle Ekle
+              ➕ Özel Cümle Ekle
             </Button>
           </div>
 
@@ -2405,17 +2325,17 @@ function LLMTab() {
               padding: 16,
             }}>
               <div style={{ color: COLORS.accentPurple, fontSize: 14, fontWeight: 600, marginBottom: 12 }}>
-                Ã–zel CÃ¼mle Ekle
+                Özel Cümle Ekle
               </div>
               <div style={{ marginBottom: 10 }}>
                 <label style={{ color: COLORS.textDim, fontSize: 12, display: "block", marginBottom: 4 }}>
-                  CÃ¼mle (___ ile boÅŸluk belirtin):
+                  Cümle (___ ile boşluk belirtin):
                 </label>
                 <input
                   type="text"
                   value={ptCustomSentence}
                   onChange={(e) => setPtCustomSentence(e.target.value)}
-                  placeholder="Ã–rn: Ä°stanbul'da en Ã§ok ___ yenir"
+                  placeholder="Örn: İstanbul'da en çok ___ yenir"
                   style={{
                     width: "100%", padding: "10px 14px", background: COLORS.surfaceLight,
                     border: `1px solid ${COLORS.border}`, borderRadius: 8, color: COLORS.text,
@@ -2425,13 +2345,13 @@ function LLMTab() {
               </div>
               <div style={{ marginBottom: 10 }}>
                 <label style={{ color: COLORS.textDim, fontSize: 12, display: "block", marginBottom: 4 }}>
-                  SeÃ§enekler (virgÃ¼lle ayÄ±rÄ±n, ilk seÃ§enek doÄŸru cevap):
+                  Seçenekler (virgülle ayırın, ilk seçenek doğru cevap):
                 </label>
                 <input
                   type="text"
                   value={ptCustomOptions}
                   onChange={(e) => setPtCustomOptions(e.target.value)}
-                  placeholder="Ã–rn: balÄ±k, pizza, hamburger, dÃ¶ner, lahmacun"
+                  placeholder="Örn: balık, pizza, hamburger, döner, lahmacun"
                   style={{
                     width: "100%", padding: "10px 14px", background: COLORS.surfaceLight,
                     border: `1px solid ${COLORS.border}`, borderRadius: 8, color: COLORS.text,
@@ -2459,10 +2379,10 @@ function LLMTab() {
                   color={COLORS.accentPurple}
                   style={{ background: `${COLORS.accentPurple}22` }}
                 >
-                  âœ… Ekle
+                  ✅ Ekle
                 </Button>
                 <span style={{ color: COLORS.textMuted, fontSize: 11 }}>
-                  Toplam {ptSentences.length} cÃ¼mle mevcut
+                  Toplam {ptSentences.length} cümle mevcut
                 </span>
               </div>
             </div>
@@ -2472,10 +2392,10 @@ function LLMTab() {
 
       {/* Fine-tuning Simulation */}
       {activeStage === "finetune" && (
-        <Card title={`ðŸŽ® Fine-tuning SimÃ¼lasyonu: ${currentFtTask.name}`}>
+        <Card title={`🎮 Fine-tuning Simülasyonu: ${currentFtTask.name}`}>
           <InfoBox type="info">
-            Temel model, Ã¶zel etiketli veri ile belirli bir gÃ¶reve ince ayar yapÄ±lÄ±r.
-            FarklÄ± gÃ¶rev tÃ¼rlerini seÃ§in ve eÄŸitim sÃ¼recini gÃ¶zlemleyin.
+            Temel model, özel etiketli veri ile belirli bir göreve ince ayar yapılır.
+            Farklı görev türlerini seçin ve eğitim sürecini gözlemleyin.
           </InfoBox>
 
           {/* Task selector */}
@@ -2502,7 +2422,7 @@ function LLMTab() {
           {/* Training examples */}
           <div style={{ marginBottom: 20 }}>
             <div style={{ color: COLORS.textDim, fontSize: 13, marginBottom: 8, fontWeight: 500 }}>
-              EÄŸitim Verisi ({ftTrained}/{allFtExamples.length} eÄŸitildi):
+              Eğitim Verisi ({ftTrained}/{allFtExamples.length} eğitildi):
             </div>
             {allFtExamples.map((ex, i) => {
               const isTrained = i < ftTrained;
@@ -2528,12 +2448,12 @@ function LLMTab() {
                     fontSize: 12, color: isTrained ? COLORS.bg : COLORS.textMuted,
                     flexShrink: 0,
                   }}>
-                    {isTrained ? "âœ“" : i + 1}
+                    {isTrained ? "✓" : i + 1}
                   </div>
                   <div style={{ flex: 1, color: COLORS.text, fontSize: 13 }}>"{ex.input}"</div>
                   <Badge
                     text={ex.label}
-                    color={ex.label.includes("Pozitif") || ex.label.includes("Ã–zet") ? COLORS.accent : ex.label.includes("Negatif") ? COLORS.accentRed : COLORS.accentOrange}
+                    color={ex.label.includes("Pozitif") || ex.label.includes("Özet") ? COLORS.accent : ex.label.includes("Negatif") ? COLORS.accentRed : COLORS.accentOrange}
                   />
                 </div>
               );
@@ -2553,7 +2473,7 @@ function LLMTab() {
                 style={{ background: `${COLORS.accentPurple}22` }}
                 color={COLORS.accentPurple}
               >
-                {ftTrained >= allFtExamples.length ? "âœ… TÃ¼m Ã¶rnekler eÄŸitildi!" : `â–¶ Ã–rnek ${ftTrained + 1}'i EÄŸit`}
+                {ftTrained >= allFtExamples.length ? "✅ Tüm örnekler eğitildi!" : `▶ Örnek ${ftTrained + 1}'i Eğit`}
               </Button>
               <Button
                 onClick={() => {
@@ -2564,7 +2484,7 @@ function LLMTab() {
                 }}
                 color={COLORS.accentOrange}
               >
-                ðŸ”„ SÄ±fÄ±rla
+                🔄 Sıfırla
               </Button>
             </div>
           </div>
@@ -2577,7 +2497,7 @@ function LLMTab() {
             marginBottom: 16,
           }}>
             <div style={{ color: COLORS.textDim, fontSize: 12, marginBottom: 8, fontWeight: 500 }}>
-              âž• Ã–zel EÄŸitim Verisi Ekle:
+              ➕ Özel Eğitim Verisi Ekle:
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <input
@@ -2644,7 +2564,7 @@ function LLMTab() {
             borderRadius: 10, padding: 16,
           }}>
             <div style={{ color: COLORS.accentPurple, fontSize: 14, fontWeight: 600, marginBottom: 8 }}>
-              ðŸ§ª Fine-tuned Modeli Test Et
+              🧪 Fine-tuned Modeli Test Et
             </div>
             <input
               type="text"
@@ -2660,13 +2580,13 @@ function LLMTab() {
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
               <div style={{ color: COLORS.textDim, fontSize: 13 }}>Tahmin:</div>
               {ftTrained === 0 ? (
-                <Badge text="Model henÃ¼z eÄŸitilmedi" color={COLORS.textMuted} />
+                <Badge text="Model henüz eğitilmedi" color={COLORS.textMuted} />
               ) : (
                 <>
                   <div style={{ color: COLORS.text, fontSize: 14, fontWeight: 500 }}>
                     {currentFtTask.predict(ftTestInput)}
                   </div>
-                  <span style={{ color: COLORS.textMuted, fontSize: 12 }}>(GÃ¼ven: {(ftAccuracy * 100).toFixed(0)}%)</span>
+                  <span style={{ color: COLORS.textMuted, fontSize: 12 }}>(Güven: {(ftAccuracy * 100).toFixed(0)}%)</span>
                 </>
               )}
             </div>
@@ -2676,10 +2596,10 @@ function LLMTab() {
 
       {/* RLHF Simulation */}
       {activeStage === "rlhf" && (
-        <Card title="ðŸŽ® RLHF SimÃ¼lasyonu: Ä°nsan Geri Bildirimi">
+        <Card title="🎮 RLHF Simülasyonu: İnsan Geri Bildirimi">
           <InfoBox type="info">
-            Model aynÄ± soruya birden fazla yanÄ±t Ã¼retir. Siz insan deÄŸerlendirici olarak yanÄ±tlarÄ± sÄ±ralayÄ±n.
-            Bu sÄ±ralama ile Ã¶dÃ¼l modeli eÄŸitilir, sonra PPO algoritmasÄ± modeli gÃ¼nceller.
+            Model aynı soruya birden fazla yanıt üretir. Siz insan değerlendirici olarak yanıtları sıralayın.
+            Bu sıralama ile ödül modeli eğitilir, sonra PPO algoritması modeli günceller.
           </InfoBox>
 
           {/* Scenario selector */}
@@ -2705,12 +2625,12 @@ function LLMTab() {
           <div style={{
             background: COLORS.surfaceLight, borderRadius: 10, padding: 16, marginBottom: 16,
           }}>
-            <div style={{ color: COLORS.textMuted, fontSize: 12, marginBottom: 4 }}>KullanÄ±cÄ± Sorusu:</div>
+            <div style={{ color: COLORS.textMuted, fontSize: 12, marginBottom: 4 }}>Kullanıcı Sorusu:</div>
             <div style={{ color: COLORS.text, fontSize: 16, fontWeight: 500 }}>"{currentRlhf.question}"</div>
           </div>
 
           <div style={{ color: COLORS.textDim, fontSize: 13, marginBottom: 8, fontWeight: 500 }}>
-            AdÄ±m 1: Model yanÄ±tlarÄ±nÄ± en iyiden en kÃ¶tÃ¼ye sÄ±ralayÄ±n (tÄ±klayarak)
+            Adım 1: Model yanıtlarını en iyiden en kötüye sıralayın (tıklayarak)
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
@@ -2750,11 +2670,11 @@ function LLMTab() {
                       }}>
                         {isRanked ? rank + 1 : r.id}
                       </div>
-                      <span style={{ color: COLORS.text, fontSize: 14, fontWeight: 600 }}>YanÄ±t {r.id}</span>
+                      <span style={{ color: COLORS.text, fontSize: 14, fontWeight: 600 }}>Yanıt {r.id}</span>
                     </div>
                     {isRanked && (
                       <Badge
-                        text={rank === 0 ? "ðŸ¥‡ En Ä°yi" : rank === 1 ? "ðŸ¥ˆ Orta" : "ðŸ¥‰ En KÃ¶tÃ¼"}
+                        text={rank === 0 ? "🥇 En İyi" : rank === 1 ? "🥈 Orta" : "🥉 En Kötü"}
                         color={rank === 0 ? COLORS.accent : rank === 1 ? COLORS.accentOrange : COLORS.accentRed}
                       />
                     )}
@@ -2773,8 +2693,8 @@ function LLMTab() {
           {rlhfRanking.length > 0 && !rlhfRewardTrained && (
             <div style={{ marginBottom: 16 }}>
               <div style={{ color: COLORS.textDim, fontSize: 12, marginBottom: 8 }}>
-                SÄ±ralama: {rlhfRanking.map((id, i) => `${i + 1}. YanÄ±t ${id}`).join(" â†’ ")}
-                {rlhfRanking.length < 3 && ` (${3 - rlhfRanking.length} daha seÃ§in)`}
+                Sıralama: {rlhfRanking.map((id, i) => `${i + 1}. Yanıt ${id}`).join(" → ")}
+                {rlhfRanking.length < 3 && ` (${3 - rlhfRanking.length} daha seçin)`}
               </div>
               {rlhfRanking.length === 3 && (
                 <Button onClick={() => {
@@ -2783,7 +2703,7 @@ function LLMTab() {
                   rlhfRanking.forEach((id, i) => { scores[id] = i === 0 ? 0.92 : i === 1 ? 0.55 : 0.15; });
                   setRlhfModelScore(scores);
                 }} active style={{ background: `${COLORS.accent}22` }}>
-                  ðŸ§  AdÄ±m 2'ye GeÃ§: Ã–dÃ¼l Modelini EÄŸit
+                  🧠 Adım 2'ye Geç: Ödül Modelini Eğit
                 </Button>
               )}
             </div>
@@ -2796,18 +2716,18 @@ function LLMTab() {
             }}>
               {/* Step 2: Reward Model */}
               <h4 style={{ color: COLORS.accent, margin: "0 0 12px 0", fontSize: 15 }}>
-                AdÄ±m 2: Ã–dÃ¼l Modeli (Reward Model)
+                Adım 2: Ödül Modeli (Reward Model)
               </h4>
               <InfoBox type="success">
-                Ä°nsan sÄ±ralamanÄ±z bir Ã¶dÃ¼l fonksiyonuna dÃ¶nÃ¼ÅŸtÃ¼rÃ¼ldÃ¼: R(yanÄ±t) â†’ puan.
-                Bu fonksiyon artÄ±k herhangi bir yanÄ±tÄ± otomatik puanlayabilir.
+                İnsan sıralamanız bir ödül fonksiyonuna dönüştürüldü: R(yanıt) → puan.
+                Bu fonksiyon artık herhangi bir yanıtı otomatik puanlayabilir.
               </InfoBox>
 
               {currentRlhf.responses.map((r) => {
                 const score = rlhfModelScore[r.id] || 0;
                 return (
                   <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
-                    <div style={{ width: 80, color: COLORS.text, fontSize: 13, fontWeight: 500 }}>YanÄ±t {r.id}</div>
+                    <div style={{ width: 80, color: COLORS.text, fontSize: 13, fontWeight: 500 }}>Yanıt {r.id}</div>
                     <div style={{ flex: 1, height: 24, background: COLORS.surfaceLight, borderRadius: 6, overflow: "hidden" }}>
                       <div style={{
                         width: `${score * 100}%`, height: "100%",
@@ -2825,11 +2745,11 @@ function LLMTab() {
               {/* Step 3: PPO - Interactive */}
               <div style={{ marginTop: 20 }}>
                 <h4 style={{ color: COLORS.accentPurple, margin: "0 0 12px 0", fontSize: 15 }}>
-                  AdÄ±m 3: PPO (Proximal Policy Optimization) ile Model GÃ¼ncelleme
+                  Adım 3: PPO (Proximal Policy Optimization) ile Model Güncelleme
                 </h4>
                 <InfoBox>
-                  PPO, modelin politikasÄ±nÄ± (Ï€) adÄ±m adÄ±m gÃ¼nceler. Ã–dÃ¼l modelinden gelen sinyali kullanarak modeli
-                  yÃ¼ksek puanlÄ± yanÄ±tlar Ã¼retmeye yÃ¶nlendirir, ancak orijinal modelden Ã§ok sapmamasÄ±nÄ± da saÄŸlar (KL penalty).
+                  PPO, modelin politikasını (π) adım adım günceler. Ödül modelinden gelen sinyali kullanarak modeli
+                  yüksek puanlı yanıtlar üretmeye yönlendirir, ancak orijinal modelden çok sapmamasını da sağlar (KL penalty).
                 </InfoBox>
 
                 {/* PPO Steps Interactive */}
@@ -2837,37 +2757,37 @@ function LLMTab() {
                   {[
                     {
                       step: 1,
-                      title: "Model YanÄ±t Ãœretir (Sampling)",
-                      detail: "Mevcut politika Ï€_Î¸ ile yeni bir yanÄ±t Ã¼retilir. Her token iÃ§in olasÄ±lÄ±k daÄŸÄ±lÄ±mÄ± hesaplanÄ±r ve token seÃ§ilir.",
-                      formula: "y ~ Ï€_Î¸(y|x)",
+                      title: "Model Yanıt Üretir (Sampling)",
+                      detail: "Mevcut politika π_θ ile yeni bir yanıt üretilir. Her token için olasılık dağılımı hesaplanır ve token seçilir.",
+                      formula: "y ~ π_θ(y|x)",
                       color: COLORS.accentBlue,
                     },
                     {
                       step: 2,
-                      title: "Ã–dÃ¼l Modeli Puanlar (Reward)",
-                      detail: "Ãœretilen yanÄ±t Ã¶dÃ¼l modeline verilir. Ã–dÃ¼l modeli R(x, y) skoru dÃ¶ndÃ¼rÃ¼r. YÃ¼ksek puan = insanlarÄ±n tercih edeceÄŸi yanÄ±t.",
-                      formula: "r = R(x, y) - Î² Ã— KL[Ï€_Î¸ || Ï€_ref]",
+                      title: "Ödül Modeli Puanlar (Reward)",
+                      detail: "Üretilen yanıt ödül modeline verilir. Ödül modeli R(x, y) skoru döndürür. Yüksek puan = insanların tercih edeceği yanıt.",
+                      formula: "r = R(x, y) - β × KL[π_θ || π_ref]",
                       color: COLORS.accentPurple,
                     },
                     {
                       step: 3,
                       title: "Avantaj Hesaplama (Advantage)",
-                      detail: "Her token iÃ§in 'bu token ne kadar iyi bir seÃ§imdi?' sorusuna cevap verilir. Ã–dÃ¼l ile baseline (beklenen Ã¶dÃ¼l) arasÄ±ndaki fark hesaplanÄ±r.",
-                      formula: "A_t = R_t - V(s_t)  (GAE kullanÄ±lÄ±r)",
+                      detail: "Her token için 'bu token ne kadar iyi bir seçimdi?' sorusuna cevap verilir. Ödül ile baseline (beklenen ödül) arasındaki fark hesaplanır.",
+                      formula: "A_t = R_t - V(s_t)  (GAE kullanılır)",
                       color: COLORS.accent,
                     },
                     {
                       step: 4,
-                      title: "Politika GÃ¼ncelleme (Clipped Objective)",
-                      detail: "PPO'nun anahtarÄ±: gÃ¼ncelleme Ã§ok bÃ¼yÃ¼k olmasÄ±n diye 'clip' mekanizmasÄ± uygulanÄ±r. Bu, modelin bir adÄ±mda Ã§ok fazla deÄŸiÅŸmesini engeller â€” kararlÄ± eÄŸitim saÄŸlar.",
-                      formula: "L = min(r_t Ã— A_t, clip(r_t, 1-Îµ, 1+Îµ) Ã— A_t)",
+                      title: "Politika Güncelleme (Clipped Objective)",
+                      detail: "PPO'nun anahtarı: güncelleme çok büyük olmasın diye 'clip' mekanizması uygulanır. Bu, modelin bir adımda çok fazla değişmesini engeller — kararlı eğitim sağlar.",
+                      formula: "L = min(r_t × A_t, clip(r_t, 1-ε, 1+ε) × A_t)",
                       color: COLORS.accentOrange,
                     },
                     {
                       step: 5,
-                      title: "KL Divergence KontrolÃ¼",
-                      detail: "GÃ¼ncellenmiÅŸ model (Ï€_Î¸) ile orijinal model (Ï€_ref) arasÄ±ndaki fark Ã¶lÃ§Ã¼lÃ¼r. Ã‡ok sapma varsa Î² penalty artÄ±rÄ±lÄ±r â€” model 'akÄ±llÄ±ca sapma' yapar, 'Ã§Ä±lgÄ±nca' deÄŸil.",
-                      formula: "KL[Ï€_Î¸ || Ï€_ref] < Î´  (hedef aralÄ±kta tut)",
+                      title: "KL Divergence Kontrolü",
+                      detail: "Güncellenmiş model (π_θ) ile orijinal model (π_ref) arasındaki fark ölçülür. Çok sapma varsa β penalty artırılır — model 'akıllıca sapma' yapar, 'çılgınca' değil.",
+                      formula: "KL[π_θ || π_ref] < δ  (hedef aralıkta tut)",
                       color: COLORS.accentPink,
                     },
                   ].map((s) => {
@@ -2884,7 +2804,7 @@ function LLMTab() {
                             fontSize: 12, fontWeight: 700, color: isActive ? COLORS.bg : COLORS.textMuted,
                             transition: "all 0.3s",
                           }}>
-                            {isActive ? "âœ“" : s.step}
+                            {isActive ? "✓" : s.step}
                           </div>
                           {s.step < 5 && <div style={{ width: 2, flex: 1, minHeight: 20, background: isActive ? s.color + "44" : COLORS.border }} />}
                         </div>
@@ -2924,11 +2844,11 @@ function LLMTab() {
                     style={{ background: `${COLORS.accentPurple}22` }}
                     color={COLORS.accentPurple}
                   >
-                    {rlhfPpoStep >= 5 ? "âœ… PPO TamamlandÄ±" : `â–¶ PPO AdÄ±m ${rlhfPpoStep + 1}`}
+                    {rlhfPpoStep >= 5 ? "✅ PPO Tamamlandı" : `▶ PPO Adım ${rlhfPpoStep + 1}`}
                   </Button>
                   {rlhfPpoStep > 0 && (
                     <Button onClick={() => setRlhfPpoStep(0)} color={COLORS.accentOrange}>
-                      ðŸ”„ PPO SÄ±fÄ±rla
+                      🔄 PPO Sıfırla
                     </Button>
                   )}
                 </div>
@@ -2938,13 +2858,13 @@ function LLMTab() {
                     marginTop: 16, padding: 14, background: COLORS.surfaceLight, borderRadius: 8,
                     fontSize: 13, color: COLORS.text, lineHeight: 1.7, border: `1px solid ${COLORS.accent}33`,
                   }}>
-                    <strong style={{ color: COLORS.accent }}>ðŸŽ¯ SonuÃ§:</strong> Bir PPO iterasyonu tamamlandÄ±.
-                    Model artÄ±k YanÄ±t {rlhfRanking[0]} tarzÄ±nda â€” detaylÄ±, Ã¶rnekli, aÃ§Ä±klayÄ±cÄ± â€” yanÄ±tlar Ã¼retmeye yÃ¶nlendirildi.
-                    KÄ±sa ve yetersiz yanÄ±tlar (YanÄ±t {rlhfRanking[2]}) cezalandÄ±rÄ±ldÄ±.
+                    <strong style={{ color: COLORS.accent }}>🎯 Sonuç:</strong> Bir PPO iterasyonu tamamlandı.
+                    Model artık Yanıt {rlhfRanking[0]} tarzında — detaylı, örnekli, açıklayıcı — yanıtlar üretmeye yönlendirildi.
+                    Kısa ve yetersiz yanıtlar (Yanıt {rlhfRanking[2]}) cezalandırıldı.
                     <br /><br />
-                    <strong style={{ color: COLORS.accentPurple }}>GerÃ§ek eÄŸitimde:</strong> Bu dÃ¶ngÃ¼ binlerce farklÄ± soru ve yanÄ±t Ã§ifti iÃ§in tekrarlanÄ±r.
-                    Her iterasyonda model biraz daha "insan tercihlerine" hizalanÄ±r.
-                    KL penalty sayesinde model yaratÄ±cÄ±lÄ±ÄŸÄ±nÄ± kaybetmeden gÃ¼venli ve yararlÄ± Ã§Ä±ktÄ±lar Ã¼retmeyi Ã¶ÄŸrenir.
+                    <strong style={{ color: COLORS.accentPurple }}>Gerçek eğitimde:</strong> Bu döngü binlerce farklı soru ve yanıt çifti için tekrarlanır.
+                    Her iterasyonda model biraz daha "insan tercihlerine" hizalanır.
+                    KL penalty sayesinde model yaratıcılığını kaybetmeden güvenli ve yararlı çıktılar üretmeyi öğrenir.
                   </div>
                 )}
               </div>
@@ -2959,7 +2879,7 @@ function LLMTab() {
                   }}
                   color={COLORS.accentOrange}
                 >
-                  ðŸ”„ Tekrar SÄ±rala
+                  🔄 Tekrar Sırala
                 </Button>
                 <Button
                   onClick={() => {
@@ -2973,14 +2893,14 @@ function LLMTab() {
                   color={COLORS.accent}
                   style={{ background: `${COLORS.accent}22` }}
                 >
-                  â–¶ Sonraki Senaryo
+                  ▶ Sonraki Senaryo
                 </Button>
               </div>
             </div>
           )}
         </Card>
       )}
-      <Card title="ðŸ“Š LLM DeÄŸerlendirme Kriterleri">
+      <Card title="📊 LLM Değerlendirme Kriterleri">
         <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
           {Object.entries(evalData).map(([key, ev]) => (
             <Button
@@ -3060,10 +2980,10 @@ function LLMTab() {
       </Card>
 
       {/* API Playground */}
-      <Card title="ðŸ§ª LLM API Playground">
+      <Card title="🧪 LLM API Playground">
         <InfoBox type="warning">
-          API key'inizi girerek gerÃ§ek bir LLM ile etkileÅŸim kurabilirsiniz. Key yerel olarak
-          kalÄ±r, sunucuya gÃ¶nderilmez.
+          API key'inizi girerek gerçek bir LLM ile etkileşim kurabilirsiniz. Key yerel olarak
+          kalır, sunucuya gönderilmez.
         </InfoBox>
         <div style={{ marginBottom: 12 }}>
           <input
@@ -3089,7 +3009,7 @@ function LLMTab() {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           rows={4}
-          placeholder="Prompt yazÄ±n..."
+          placeholder="Prompt yazın..."
           style={{
             width: "100%",
             padding: "12px 14px",
@@ -3111,7 +3031,7 @@ function LLMTab() {
           disabled={loading || !apiKey || !prompt}
           style={{ marginBottom: 12, background: `${COLORS.accent}22` }}
         >
-          {loading ? "â³ YanÄ±t bekleniyor..." : "ðŸš€ GÃ¶nder"}
+          {loading ? "⏳ Yanıt bekleniyor..." : "🚀 Gönder"}
         </Button>
         {response && (
           <div
@@ -3142,28 +3062,28 @@ function LLMTab() {
 function PromptTab() {
   const [activeFramework, setActiveFramework] = useState("5step");
   const [promptParts, setPromptParts] = useState({
-    role: "Sen 10 yÄ±llÄ±k deneyimli bir Senior Data Scientist'sin.",
+    role: "Sen 10 yıllık deneyimli bir Senior Data Scientist'sin.",
     context:
-      "50.000 mÃ¼ÅŸteri, 12 aylÄ±k veri. Churn oranÄ± %15 (dengesiz). Ã–zellikler: kullanÄ±m, ÅŸikayet, sÃ¶zleÅŸme, yaÅŸ.",
-    task: "En uygun 3 ML modelini Ã¶ner. Her biri iÃ§in neden uygun, hiperparametre, dengesiz veri stratejisi.",
-    rules: "Python + scikit-learn. Tablo formatÄ±. Jargon kullan ama aÃ§Ä±kla. Ensemble dahil et.",
+      "50.000 müşteri, 12 aylık veri. Churn oranı %15 (dengesiz). Özellikler: kullanım, şikayet, sözleşme, yaş.",
+    task: "En uygun 3 ML modelini öner. Her biri için neden uygun, hiperparametre, dengesiz veri stratejisi.",
+    rules: "Python + scikit-learn. Tablo formatı. Jargon kullan ama açıkla. Ensemble dahil et.",
     example:
-      "Model: XGBoost\nNeden: Dengesiz veri + tabular data'da SOTA performans\nHiperparametre: scale_pos_weight=5.6, max_depth=6\nStrateji: SMOTE + class_weight ayarÄ±",
+      "Model: XGBoost\nNeden: Dengesiz veri + tabular data'da SOTA performans\nHiperparametre: scale_pos_weight=5.6, max_depth=6\nStrateji: SMOTE + class_weight ayarı",
   });
 
   const [fourDParts, setFourDParts] = useState({
-    delegation: "Churn tahmini iÃ§in model Ã¶nerisi istiyorum. AI'a ver: Model karÅŸÄ±laÅŸtÄ±rma tablosu, hiperparametre Ã¶nerisi, EDA kodu. Kendin yap: Veri kalitesi kontrolÃ¼, domain bilgisi, final model kararÄ±, etik deÄŸerlendirme.",
-    description: "Sen telekom sektÃ¶rÃ¼nde Senior Data Scientist'sin. 50K mÃ¼ÅŸteri, %15 churn oranÄ±, dengesiz veri. En uygun 3 ML modelini Ã¶ner. Her biri iÃ§in neden uygun, hiperparametreler, dengesiz veri stratejisi. Python + scikit-learn, tablo formatÄ±nda.",
-    discernment: "Ã‡Ä±ktÄ±yÄ± eleÅŸtirel oku: scale_pos_weight hesabÄ± matematiksel olarak doÄŸru mu? Hiperparametreler makul aralÄ±kta mÄ±? Ã–nerilen kÃ¼tÃ¼phaneler gerÃ§ekten scikit-learn uyumlu mu? SonuÃ§larÄ± kÃ¼Ã§Ã¼k veri alt kÃ¼mesiyle test et.",
-    diligence: "DoÄŸrulama checklist: Hiperparametre deÄŸerleri dokÃ¼mantasyonla uyumlu mu? scale_pos_weight hesabÄ± doÄŸru mu? Ã–nerilen stratejiler kÃ¼Ã§Ã¼k veri ile test edildi mi? Cross-validation ile sonuÃ§lar doÄŸrulandÄ± mÄ±?",
+    delegation: "Churn tahmini için model önerisi istiyorum. AI'a ver: Model karşılaştırma tablosu, hiperparametre önerisi, EDA kodu. Kendin yap: Veri kalitesi kontrolü, domain bilgisi, final model kararı, etik değerlendirme.",
+    description: "Sen telekom sektöründe Senior Data Scientist'sin. 50K müşteri, %15 churn oranı, dengesiz veri. En uygun 3 ML modelini öner. Her biri için neden uygun, hiperparametreler, dengesiz veri stratejisi. Python + scikit-learn, tablo formatında.",
+    discernment: "Çıktıyı eleştirel oku: scale_pos_weight hesabı matematiksel olarak doğru mu? Hiperparametreler makul aralıkta mı? Önerilen kütüphaneler gerçekten scikit-learn uyumlu mu? Sonuçları küçük veri alt kümesiyle test et.",
+    diligence: "Doğrulama checklist: Hiperparametre değerleri dokümantasyonla uyumlu mu? scale_pos_weight hesabı doğru mu? Önerilen stratejiler küçük veri ile test edildi mi? Cross-validation ile sonuçlar doğrulandı mı?",
   });
 
   const [ccscr, setCcscr] = useState({
-    context: "Bir startup CEO'suna sunum yapÄ±yorsun",
+    context: "Bir startup CEO'suna sunum yapıyorsun",
     constraints: "Maksimum 300 kelime, basit dil",
     structure: "Bullet point listesi",
     control: "Profesyonel ama samimi ton",
-    reliability: "RakamlarÄ± kaynaklarla destekle",
+    reliability: "Rakamları kaynaklarla destekle",
   });
 
   // API integration for prompt testing - multi provider multi model
@@ -3176,52 +3096,52 @@ function PromptTab() {
   // Template presets
   const promptTemplates = [
     {
-      name: "ðŸ”¬ Data Science - Churn Analizi",
+      name: "🔬 Data Science - Churn Analizi",
       parts: {
-        role: "Sen 10 yÄ±llÄ±k deneyimli bir Senior Data Scientist'sin. Telekom sektÃ¶rÃ¼nde churn analizi uzmanÄ±sÄ±n.",
-        context: "50.000 mÃ¼ÅŸteri, 12 aylÄ±k veri. Churn oranÄ± %15 (dengesiz). Ã–zellikler: kullanÄ±m, ÅŸikayet, sÃ¶zleÅŸme, yaÅŸ.",
-        task: "En uygun 3 ML modelini Ã¶ner. Her biri iÃ§in neden uygun, hiperparametre, dengesiz veri stratejisi.",
-        rules: "Python + scikit-learn. Tablo formatÄ±. Jargon kullan ama aÃ§Ä±kla. Ensemble dahil et.",
-        example: "Model: XGBoost\nNeden: Dengesiz veri + tabular data'da SOTA performans\nHiperparametre: scale_pos_weight=5.6, max_depth=6\nStrateji: SMOTE + class_weight ayarÄ±",
+        role: "Sen 10 yıllık deneyimli bir Senior Data Scientist'sin. Telekom sektöründe churn analizi uzmanısın.",
+        context: "50.000 müşteri, 12 aylık veri. Churn oranı %15 (dengesiz). Özellikler: kullanım, şikayet, sözleşme, yaş.",
+        task: "En uygun 3 ML modelini öner. Her biri için neden uygun, hiperparametre, dengesiz veri stratejisi.",
+        rules: "Python + scikit-learn. Tablo formatı. Jargon kullan ama açıkla. Ensemble dahil et.",
+        example: "Model: XGBoost\nNeden: Dengesiz veri + tabular data'da SOTA performans\nHiperparametre: scale_pos_weight=5.6, max_depth=6\nStrateji: SMOTE + class_weight ayarı",
       },
     },
     {
-      name: "ðŸ“ Ä°Ã§erik Ãœretimi - Blog YazÄ±sÄ±",
+      name: "📝 İçerik Üretimi - Blog Yazısı",
       parts: {
-        role: "Sen SEO konusunda uzman bir iÃ§erik yazarÄ±sÄ±n. Teknoloji alanÄ±nda 5+ yÄ±l deneyimin var.",
-        context: "Hedef kitle: Yapay zeka ile ilgilenen TÃ¼rk yazÄ±lÄ±mcÄ±lar. Platform: Medium. AmaÃ§: Organik trafik artÄ±rma.",
-        task: "Transformer mimarisi hakkÄ±nda 1500 kelimelik bir blog yazÄ±sÄ± yaz. Teknik ama anlaÅŸÄ±lÄ±r olsun.",
-        rules: "H2/H3 baÅŸlÄ±klar kullan. Her bÃ¶lÃ¼m 200-300 kelime. Kod Ã¶rnekleri ekle. TÃ¼rkÃ§e terimlerle Ä°ngilizce karÅŸÄ±lÄ±klarÄ±nÄ± birlikte ver.",
-        example: "## Attention MekanizmasÄ± Nedir?\nAttention (dikkat) mekanizmasÄ±, bir modelin girdi dizisindeki farklÄ± kÄ±sÄ±mlara...\n```python\nimport torch\nattention = torch.nn.MultiheadAttention(embed_dim=512, num_heads=8)\n```",
+        role: "Sen SEO konusunda uzman bir içerik yazarısın. Teknoloji alanında 5+ yıl deneyimin var.",
+        context: "Hedef kitle: Yapay zeka ile ilgilenen Türk yazılımcılar. Platform: Medium. Amaç: Organik trafik artırma.",
+        task: "Transformer mimarisi hakkında 1500 kelimelik bir blog yazısı yaz. Teknik ama anlaşılır olsun.",
+        rules: "H2/H3 başlıklar kullan. Her bölüm 200-300 kelime. Kod örnekleri ekle. Türkçe terimlerle İngilizce karşılıklarını birlikte ver.",
+        example: "## Attention Mekanizması Nedir?\nAttention (dikkat) mekanizması, bir modelin girdi dizisindeki farklı kısımlara...\n```python\nimport torch\nattention = torch.nn.MultiheadAttention(embed_dim=512, num_heads=8)\n```",
       },
     },
     {
-      name: "ðŸ’¼ Ä°ÅŸ Analizi - SWOT",
+      name: "💼 İş Analizi - SWOT",
       parts: {
-        role: "Sen McKinsey'de 15 yÄ±l Ã§alÄ±ÅŸmÄ±ÅŸ bir strateji danÄ±ÅŸmanÄ±sÄ±n.",
-        context: "MÃ¼ÅŸteri: TÃ¼rk e-ticaret startup'Ä±, 2 yÄ±llÄ±k, 50 Ã§alÄ±ÅŸan, yÄ±llÄ±k 10M TL ciro. Rakipler: Trendyol, Hepsiburada.",
-        task: "DetaylÄ± bir SWOT analizi yap ve her kategori iÃ§in 3 stratejik aksiyon Ã¶ner.",
-        rules: "Tablo formatÄ±nda sun. Her madde 1-2 cÃ¼mle. Rakamlarla destekle. Ã–nceliklendirme yap (P1/P2/P3).",
-        example: "| GÃ¼Ã§lÃ¼ YÃ¶nler | AÃ§Ä±klama | Aksiyon |\n|---|---|---|\n| NiÅŸ pazar | Belirli segmentte %30 pazar payÄ± | P1: Bu segmentte derinleÅŸme stratejisi |",
+        role: "Sen McKinsey'de 15 yıl çalışmış bir strateji danışmanısın.",
+        context: "Müşteri: Türk e-ticaret startup'ı, 2 yıllık, 50 çalışan, yıllık 10M TL ciro. Rakipler: Trendyol, Hepsiburada.",
+        task: "Detaylı bir SWOT analizi yap ve her kategori için 3 stratejik aksiyon öner.",
+        rules: "Tablo formatında sun. Her madde 1-2 cümle. Rakamlarla destekle. Önceliklendirme yap (P1/P2/P3).",
+        example: "| Güçlü Yönler | Açıklama | Aksiyon |\n|---|---|---|\n| Niş pazar | Belirli segmentte %30 pazar payı | P1: Bu segmentte derinleşme stratejisi |",
       },
     },
     {
-      name: "ðŸŽ“ EÄŸitim - Ders PlanÄ±",
+      name: "🎓 Eğitim - Ders Planı",
       parts: {
-        role: "Sen 20 yÄ±llÄ±k deneyimli bir eÄŸitim tasarÄ±mcÄ±sÄ±sÄ±n. Bloom taksonomisine hakimsin.",
-        context: "Hedef: Ãœniversite 3. sÄ±nÄ±f bilgisayar mÃ¼hendisliÄŸi Ã¶ÄŸrencileri. Konu: Makine Ã–ÄŸrenmesi. SÃ¼re: 14 hafta, haftada 3 saat.",
-        task: "14 haftalÄ±k detaylÄ± bir ders planÄ± oluÅŸtur. Her hafta iÃ§in Ã¶ÄŸrenme Ã§Ä±ktÄ±larÄ±, konular ve deÄŸerlendirme yÃ¶ntemlerini belirle.",
-        rules: "Bloom taksonomisi seviyelerini belirt. UygulamalÄ± Ã¶devler ekle. DeÄŸerlendirme aÄŸÄ±rlÄ±klarÄ±nÄ± ver. KaynaklarÄ± listele.",
-        example: "Hafta 1: GiriÅŸ ve Temel Kavramlar\nÃ–ÄŸrenme Ã‡Ä±ktÄ±sÄ±: ML, DL, AI arasÄ±ndaki farklarÄ± aÃ§Ä±klayabilir (Bloom: Anlama)\nKonular: ML tarihÃ§esi, tÃ¼rleri (denetimli/denetimsiz/pekiÅŸtirmeli)\nÃ–dev: 3 farklÄ± ML uygulamasÄ± araÅŸtÄ±rma raporu\nDeÄŸerlendirme: %5",
+        role: "Sen 20 yıllık deneyimli bir eğitim tasarımcısısın. Bloom taksonomisine hakimsin.",
+        context: "Hedef: Üniversite 3. sınıf bilgisayar mühendisliği öğrencileri. Konu: Makine Öğrenmesi. Süre: 14 hafta, haftada 3 saat.",
+        task: "14 haftalık detaylı bir ders planı oluştur. Her hafta için öğrenme çıktıları, konular ve değerlendirme yöntemlerini belirle.",
+        rules: "Bloom taksonomisi seviyelerini belirt. Uygulamalı ödevler ekle. Değerlendirme ağırlıklarını ver. Kaynakları listele.",
+        example: "Hafta 1: Giriş ve Temel Kavramlar\nÖğrenme Çıktısı: ML, DL, AI arasındaki farkları açıklayabilir (Bloom: Anlama)\nKonular: ML tarihçesi, türleri (denetimli/denetimsiz/pekiştirmeli)\nÖdev: 3 farklı ML uygulaması araştırma raporu\nDeğerlendirme: %5",
       },
     },
     {
-      name: "ðŸ”§ DevOps - CI/CD Pipeline",
+      name: "🔧 DevOps - CI/CD Pipeline",
       parts: {
-        role: "Sen AWS Certified DevOps Engineer'sÄ±n. Kubernetes ve Terraform uzmanÄ±sÄ±n.",
+        role: "Sen AWS Certified DevOps Engineer'sın. Kubernetes ve Terraform uzmanısın.",
         context: "Proje: Python/FastAPI microservice. Repo: GitHub. Cloud: AWS EKS. Ortamlar: dev, staging, production.",
-        task: "GitHub Actions ile CI/CD pipeline tasarla. Test, build, deploy aÅŸamalarÄ±nÄ± detaylandÄ±r.",
-        rules: "YAML formatÄ±nda yaz. Her stage iÃ§in timeout ve retry politikasÄ± belirle. Secrets management ekle. Rollback stratejisi tanÄ±mla.",
+        task: "GitHub Actions ile CI/CD pipeline tasarla. Test, build, deploy aşamalarını detaylandır.",
+        rules: "YAML formatında yaz. Her stage için timeout ve retry politikası belirle. Secrets management ekle. Rollback stratejisi tanımla.",
         example: "name: CI/CD Pipeline\non:\n  push:\n    branches: [main, develop]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Run tests\n        run: pytest --cov=app tests/",
       },
     },
@@ -3229,31 +3149,31 @@ function PromptTab() {
 
   const buildPrompt = () => {
     if (activeFramework === "5step") {
-      return `${promptParts.role}\n\nBaÄŸlam: ${promptParts.context}\n\nGÃ¶rev: ${promptParts.task}\n\nKurallar: ${promptParts.rules}\n\nÃ–rnek:\n${promptParts.example}`;
+      return `${promptParts.role}\n\nBağlam: ${promptParts.context}\n\nGörev: ${promptParts.task}\n\nKurallar: ${promptParts.rules}\n\nÖrnek:\n${promptParts.example}`;
     } else if (activeFramework === "ccscr") {
-      return `BaÄŸlam: ${ccscr.context}\nKÄ±sÄ±tlamalar: ${ccscr.constraints}\nYapÄ±: ${ccscr.structure}\nKontrol: ${ccscr.control}\nGÃ¼venilirlik: ${ccscr.reliability}`;
+      return `Bağlam: ${ccscr.context}\nKısıtlamalar: ${ccscr.constraints}\nYapı: ${ccscr.structure}\nKontrol: ${ccscr.control}\nGüvenilirlik: ${ccscr.reliability}`;
     } else {
-      return `Delegation (GÃ¶rev DaÄŸÄ±lÄ±mÄ±):\n${fourDParts.delegation}\n\nDescription (Prompt Kalitesi):\n${fourDParts.description}\n\nDiscernment (DeÄŸerlendirme):\n${fourDParts.discernment}\n\nDiligence (DoÄŸrulama):\n${fourDParts.diligence}`;
+      return `Delegation (Görev Dağılımı):\n${fourDParts.delegation}\n\nDescription (Prompt Kalitesi):\n${fourDParts.description}\n\nDiscernment (Değerlendirme):\n${fourDParts.discernment}\n\nDiligence (Doğrulama):\n${fourDParts.diligence}`;
     }
   };
 
   const modelConfigs = {
-    sonnet: { name: "Claude Sonnet 4", model: "claude-sonnet-4-20250514", provider: "anthropic", color: COLORS.accent, icon: "âš¡", desc: "HÄ±zlÄ± ve dengeli" },
-    haiku: { name: "Claude Haiku 3.5", model: "claude-haiku-4-5-20251001", provider: "anthropic", color: "#06b6d4", icon: "ðŸƒ", desc: "En hÄ±zlÄ±, dÃ¼ÅŸÃ¼k maliyet" },
-    opus: { name: "Claude Opus 4", model: "claude-opus-4-20250514", provider: "anthropic", color: COLORS.accentPurple, icon: "ðŸ§ ", desc: "En gÃ¼Ã§lÃ¼" },
-    gpt4o: { name: "GPT-4o", model: "gpt-4o", provider: "openai", color: "#10a37f", icon: "ðŸŸ¢", desc: "OpenAI en gÃ¼Ã§lÃ¼" },
-    gpt4omini: { name: "GPT-4o Mini", model: "gpt-4o-mini", provider: "openai", color: "#6ee7b7", icon: "ðŸ’š", desc: "OpenAI hÄ±zlÄ± ve ucuz" },
+    sonnet: { name: "Claude Sonnet 4", model: "claude-sonnet-4-20250514", provider: "anthropic", color: COLORS.accent, icon: "⚡", desc: "Hızlı ve dengeli" },
+    haiku: { name: "Claude Haiku 3.5", model: "claude-haiku-4-5-20251001", provider: "anthropic", color: "#06b6d4", icon: "🏃", desc: "En hızlı, düşük maliyet" },
+    opus: { name: "Claude Opus 4", model: "claude-opus-4-20250514", provider: "anthropic", color: COLORS.accentPurple, icon: "🧠", desc: "En güçlü" },
+    gpt4o: { name: "GPT-4o", model: "gpt-4o", provider: "openai", color: "#10a37f", icon: "🟢", desc: "OpenAI en güçlü" },
+    gpt4omini: { name: "GPT-4o Mini", model: "gpt-4o-mini", provider: "openai", color: "#6ee7b7", icon: "💚", desc: "OpenAI hızlı ve ucuz" },
   };
 
   const testPrompt = async (modelKey) => {
     const cfg = modelConfigs[modelKey];
     const key = cfg.provider === "anthropic" ? anthropicKey : openaiKey;
     if (!key) {
-      setTestResults(prev => ({ ...prev, [modelKey]: { text: `âŒ ${cfg.provider === "anthropic" ? "Anthropic" : "OpenAI"} API key girilmedi`, time: null } }));
+      setTestResults(prev => ({ ...prev, [modelKey]: { text: `❌ ${cfg.provider === "anthropic" ? "Anthropic" : "OpenAI"} API key girilmedi`, time: null } }));
       return;
     }
     setTesting(true);
-    setTestResults(prev => ({ ...prev, [modelKey]: { text: "â³ YanÄ±t bekleniyor...", time: null } }));
+    setTestResults(prev => ({ ...prev, [modelKey]: { text: "⏳ Yanıt bekleniyor...", time: null } }));
     const prompt = buildPrompt();
     const startTime = Date.now();
 
@@ -3313,7 +3233,7 @@ function PromptTab() {
         Prompt Engineering
       </h2>
       <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
-        FarklÄ± prompt framework'leri ile etkili promptlar oluÅŸturun ve test edin.
+        Farklı prompt framework'leri ile etkili promptlar oluşturun ve test edin.
       </p>
 
       {/* Framework selector */}
@@ -3324,7 +3244,7 @@ function PromptTab() {
           color={COLORS.accent}
           style={{ flex: 1 }}
         >
-          5 AdÄ±m Prompt Mimarisi
+          5 Adım Prompt Mimarisi
         </Button>
         <Button
           active={activeFramework === "ccscr"}
@@ -3346,11 +3266,11 @@ function PromptTab() {
 
       {/* 5 Step Framework */}
       {activeFramework === "5step" && (
-        <Card title="ðŸ“ 5 AdÄ±m Prompt Mimarisi">
+        <Card title="📐 5 Adım Prompt Mimarisi">
           {/* Template selector */}
           <div style={{ marginBottom: 20 }}>
             <div style={{ color: COLORS.textDim, fontSize: 13, marginBottom: 8, fontWeight: 500 }}>
-              ðŸ“‹ HazÄ±r Åžablonlar:
+              📋 Hazır Şablonlar:
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {promptTemplates.map((t, i) => (
@@ -3371,31 +3291,31 @@ function PromptTab() {
               key: "role",
               label: "1. Rol Ver",
               color: COLORS.accentBlue,
-              placeholder: "Ã–rn: Sen deneyimli bir veri bilimcisin...",
+              placeholder: "Örn: Sen deneyimli bir veri bilimcisin...",
             },
             {
               key: "context",
-              label: "2. BaÄŸlam Ver",
+              label: "2. Bağlam Ver",
               color: COLORS.accentPurple,
               placeholder: "Veri seti, problem, durum...",
             },
             {
               key: "task",
-              label: "3. GÃ¶revi TanÄ±mla",
+              label: "3. Görevi Tanımla",
               color: COLORS.accent,
-              placeholder: "Ne yapmasÄ±nÄ± istiyorsun?",
+              placeholder: "Ne yapmasını istiyorsun?",
             },
             {
               key: "rules",
               label: "4. Kurallar Koy",
               color: COLORS.accentOrange,
-              placeholder: "Format, dil, kÄ±sÄ±tlamalar...",
+              placeholder: "Format, dil, kısıtlamalar...",
             },
             {
               key: "example",
-              label: "5. Ã–rnek Ver (Few-shot)",
+              label: "5. Örnek Ver (Few-shot)",
               color: COLORS.accentPink,
-              placeholder: "Beklenen Ã§Ä±ktÄ± Ã¶rneÄŸi...",
+              placeholder: "Beklenen çıktı örneği...",
             },
           ].map((item) => (
             <div key={item.key} style={{ marginBottom: 16 }}>
@@ -3447,12 +3367,12 @@ function PromptTab() {
 
       {/* CCSCR Framework */}
       {activeFramework === "ccscr" && (
-        <Card title="ðŸŽ¯ CCSCR Prompt Framework">
+        <Card title="🎯 CCSCR Prompt Framework">
           {[
             {
               key: "context",
               label: "Context",
-              sub: "Senaryo + AmaÃ§ + Roller",
+              sub: "Senaryo + Amaç + Roller",
               color: "#7c3aed",
             },
             {
@@ -3464,7 +3384,7 @@ function PromptTab() {
             {
               key: "structure",
               label: "Structure",
-              sub: "JSON? Bullet? SayÄ±lÄ± liste?",
+              sub: "JSON? Bullet? Sayılı liste?",
               color: "#dc2626",
             },
             {
@@ -3476,7 +3396,7 @@ function PromptTab() {
             {
               key: "reliability",
               label: "Reliability",
-              sub: "Kaynak + GÃ¼ven seviyesi",
+              sub: "Kaynak + Güven seviyesi",
               color: "#ca8a04",
             },
           ].map((item) => (
@@ -3528,19 +3448,19 @@ function PromptTab() {
 
       {/* 4D Framework */}
       {activeFramework === "4d" && (
-        <Card title="ðŸ”· 4D Framework">
+        <Card title="🔷 4D Framework">
           <InfoBox type="info">
-            4D Framework, AI ile Ã§alÄ±ÅŸÄ±rken sorumlu ve etkili kullanÄ±m iÃ§in 4 adÄ±mlÄ± bir yaklaÅŸÄ±mdÄ±r.
+            4D Framework, AI ile çalışırken sorumlu ve etkili kullanım için 4 adımlı bir yaklaşımdır.
           </InfoBox>
           {[
-            { key: "delegation", label: "D1 â€” Delegation (GÃ¶rev DaÄŸÄ±lÄ±mÄ±)", sub: "Hangi gÃ¶rev AI'a uygun? Hangisini kendin yapmalÄ±sÄ±n?", color: "#ef4444",
-              tips: ["AI'a ver: Tekrarlayan, ÅŸablon tabanlÄ± iÅŸler", "Kendin yap: Karar verme, etik deÄŸerlendirme, domain bilgisi"] },
-            { key: "description", label: "D2 â€” Description (Prompt Kalitesi)", sub: "Net, detaylÄ± talimat yaz â€” iyi prompt = iyi Ã§Ä±ktÄ±", color: "#3b82f6",
-              tips: ["Rol, baÄŸlam, gÃ¶rev, kural, Ã¶rnek ver", "KÃ¶tÃ¼ prompt: 'Model Ã¶ner' â†’ Ä°yi prompt: DetaylÄ± baÄŸlam + format"] },
-            { key: "discernment", label: "D3 â€” Discernment (DeÄŸerlendirme)", sub: "Ã‡Ä±ktÄ±yÄ± eleÅŸtirel oku â€” kÃ¶rÃ¼ kÃ¶rÃ¼ne gÃ¼venme", color: "#22c55e",
-              tips: ["Matematiksel hesaplarÄ± doÄŸrula", "Hiperparametrelerin makul olup olmadÄ±ÄŸÄ±nÄ± kontrol et"] },
-            { key: "diligence", label: "D4 â€” Diligence (Sorumlu KullanÄ±m)", sub: "DoÄŸrula, hallÃ¼sinasyon kontrolÃ¼ yap", color: "#f59e0b",
-              tips: ["DoÄŸrulama checklist oluÅŸtur", "KÃ¼Ã§Ã¼k veri ile test et, cross-validation uygula"] },
+            { key: "delegation", label: "D1 — Delegation (Görev Dağılımı)", sub: "Hangi görev AI'a uygun? Hangisini kendin yapmalısın?", color: "#ef4444",
+              tips: ["AI'a ver: Tekrarlayan, şablon tabanlı işler", "Kendin yap: Karar verme, etik değerlendirme, domain bilgisi"] },
+            { key: "description", label: "D2 — Description (Prompt Kalitesi)", sub: "Net, detaylı talimat yaz — iyi prompt = iyi çıktı", color: "#3b82f6",
+              tips: ["Rol, bağlam, görev, kural, örnek ver", "Kötü prompt: 'Model öner' → İyi prompt: Detaylı bağlam + format"] },
+            { key: "discernment", label: "D3 — Discernment (Değerlendirme)", sub: "Çıktıyı eleştirel oku — körü körüne güvenme", color: "#22c55e",
+              tips: ["Matematiksel hesapları doğrula", "Hiperparametrelerin makul olup olmadığını kontrol et"] },
+            { key: "diligence", label: "D4 — Diligence (Sorumlu Kullanım)", sub: "Doğrula, hallüsinasyon kontrolü yap", color: "#f59e0b",
+              tips: ["Doğrulama checklist oluştur", "Küçük veri ile test et, cross-validation uygula"] },
           ].map((item) => (
             <div key={item.key} style={{ marginBottom: 20 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
@@ -3548,11 +3468,11 @@ function PromptTab() {
                   background: item.color, color: "white", padding: "4px 10px",
                   borderRadius: 6, fontSize: 12, fontWeight: 700, whiteSpace: "nowrap",
                 }}>
-                  {item.label.split("â€”")[0].trim()}
+                  {item.label.split("—")[0].trim()}
                 </div>
                 <div>
                   <div style={{ color: item.color, fontWeight: 600, fontSize: 14 }}>
-                    {item.label.split("â€”")[1]?.trim()}
+                    {item.label.split("—")[1]?.trim()}
                   </div>
                   <div style={{ color: COLORS.textMuted, fontSize: 11 }}>{item.sub}</div>
                 </div>
@@ -3586,7 +3506,7 @@ function PromptTab() {
       )}
 
       {/* Generated prompt preview */}
-      <Card title="ðŸ“‹ OluÅŸturulan Prompt">
+      <Card title="📋 Oluşturulan Prompt">
         <div
           style={{
             background: COLORS.surfaceLight,
@@ -3607,9 +3527,9 @@ function PromptTab() {
       </Card>
 
       {/* Test with multiple models */}
-      <Card title="ðŸ§ª Prompt'u Test Et â€” Model KarÅŸÄ±laÅŸtÄ±rma">
+      <Card title="🧪 Prompt'u Test Et — Model Karşılaştırma">
         <InfoBox type="info">
-          AynÄ± prompt'u farklÄ± modellerle test edin. Her provider iÃ§in ayrÄ± API key girin.
+          Aynı prompt'u farklı modellerle test edin. Her provider için ayrı API key girin.
         </InfoBox>
 
         {/* API Keys */}
@@ -3619,7 +3539,7 @@ function PromptTab() {
             border: `1px solid ${anthropicKey ? COLORS.accent + "44" : COLORS.border}`,
           }}>
             <div style={{ color: COLORS.accent, fontSize: 13, fontWeight: 600, marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
-              ðŸŸ  Anthropic API Key
+              🟠 Anthropic API Key
             </div>
             <input
               type="password"
@@ -3632,14 +3552,14 @@ function PromptTab() {
                 color: COLORS.text, fontSize: 13, fontFamily: "inherit", outline: "none", boxSizing: "border-box",
               }}
             />
-            {anthropicKey && <div style={{ color: COLORS.accent, fontSize: 10, marginTop: 4 }}>âœ“ Key girildi</div>}
+            {anthropicKey && <div style={{ color: COLORS.accent, fontSize: 10, marginTop: 4 }}>✓ Key girildi</div>}
           </div>
           <div style={{
             background: COLORS.surfaceLight, borderRadius: 10, padding: 14,
             border: `1px solid ${openaiKey ? "#10a37f44" : COLORS.border}`,
           }}>
             <div style={{ color: "#10a37f", fontSize: 13, fontWeight: 600, marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
-              ðŸŸ¢ OpenAI API Key
+              🟢 OpenAI API Key
             </div>
             <input
               type="password"
@@ -3652,13 +3572,13 @@ function PromptTab() {
                 color: COLORS.text, fontSize: 13, fontFamily: "inherit", outline: "none", boxSizing: "border-box",
               }}
             />
-            {openaiKey && <div style={{ color: "#10a37f", fontSize: 10, marginTop: 4 }}>âœ“ Key girildi</div>}
+            {openaiKey && <div style={{ color: "#10a37f", fontSize: 10, marginTop: 4 }}>✓ Key girildi</div>}
           </div>
         </div>
 
         {/* Model selector - grouped by provider */}
         <div style={{ marginBottom: 16 }}>
-          <div style={{ color: COLORS.textDim, fontSize: 12, marginBottom: 8 }}>Test edilecek modelleri seÃ§in:</div>
+          <div style={{ color: COLORS.textDim, fontSize: 12, marginBottom: 8 }}>Test edilecek modelleri seçin:</div>
 
           {/* Anthropic models */}
           <div style={{ marginBottom: 8 }}>
@@ -3724,10 +3644,10 @@ function PromptTab() {
             disabled={testing || activeTestModels.length === 0 || (!anthropicKey && !openaiKey)}
             style={{ background: `${COLORS.accent}22` }}
           >
-            {testing ? "â³ Test ediliyor..." : `ðŸš€ ${activeTestModels.length} Model ile Test Et`}
+            {testing ? "⏳ Test ediliyor..." : `🚀 ${activeTestModels.length} Model ile Test Et`}
           </Button>
           <Button onClick={() => setTestResults({})} color={COLORS.accentOrange}>
-            ðŸ—‘ï¸ Temizle
+            🗑️ Temizle
           </Button>
         </div>
 
@@ -3758,10 +3678,10 @@ function PromptTab() {
                     </div>
                     <div style={{ display: "flex", gap: 12 }}>
                       {result.time && (
-                        <span style={{ color: COLORS.textMuted, fontSize: 11 }}>â± {result.time}s</span>
+                        <span style={{ color: COLORS.textMuted, fontSize: 11 }}>⏱ {result.time}s</span>
                       )}
                       {result.tokens && (
-                        <span style={{ color: COLORS.textMuted, fontSize: 11 }}>ðŸ“ {result.tokens} token</span>
+                        <span style={{ color: COLORS.textMuted, fontSize: 11 }}>📝 {result.tokens} token</span>
                       )}
                     </div>
                   </div>
@@ -3779,13 +3699,13 @@ function PromptTab() {
       </Card>
 
       {/* Iteration Mindset */}
-      <Card title="ðŸ”„ Ä°terasyon Mindset">
+      <Card title="🔄 İterasyon Mindset">
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {[
             { label: "Prompt Ver", sub: "Output al", color: COLORS.accentBlue },
             { label: "Analiz Et", sub: "Error analysis", color: COLORS.accent },
-            { label: "GÃ¼ncelle", sub: "Ä°yileÅŸtir, detaylandÄ±r", color: COLORS.accentOrange },
-            { label: "Tekrar Ã‡alÄ±ÅŸtÄ±r", sub: "Sonucu karÅŸÄ±laÅŸtÄ±r", color: COLORS.accentPurple },
+            { label: "Güncelle", sub: "İyileştir, detaylandır", color: COLORS.accentOrange },
+            { label: "Tekrar Çalıştır", sub: "Sonucu karşılaştır", color: COLORS.accentPurple },
           ].map((item, i) => (
             <div
               key={i}
@@ -3818,7 +3738,7 @@ function PromptTab() {
                     marginTop: 4,
                   }}
                 >
-                  â†“
+                  ↓
                 </div>
               )}
             </div>
@@ -3833,12 +3753,12 @@ function PromptTab() {
 // MAIN APP
 // ============================================================
 const tabs = [
-  { key: "deep", label: "Derin Ã–ÄŸrenme", icon: "ðŸ§ ", component: DeepLearningTab },
-  { key: "transformer", label: "Transformer", icon: "âš¡", component: TransformerTab },
-  { key: "tokenization", label: "Tokenization", icon: "âœ‚ï¸", component: TokenizationTab },
-  { key: "llm", label: "LLM", icon: "ðŸ¤–", component: LLMTab },
-  { key: "prompt", label: "Prompt", icon: "ðŸ“", component: PromptTab },
-  { key: "face", label: "YÃ¼z Analizi", icon: "ðŸ“¸", component: FaceAnalysisTab },
+  { key: "deep", label: "Derin Öğrenme", icon: "🧠", component: DeepLearningTab },
+  { key: "transformer", label: "Transformer", icon: "⚡", component: TransformerTab },
+  { key: "tokenization", label: "Tokenization", icon: "✂️", component: TokenizationTab },
+  { key: "llm", label: "LLM", icon: "🤖", component: LLMTab },
+  { key: "prompt", label: "Prompt", icon: "📝", component: PromptTab },
+  { key: "face", label: "Yüz Analizi", icon: "📸", component: FaceAnalysisTab },
 ];
 
 export default function App() {
@@ -3894,7 +3814,7 @@ export default function App() {
                 fontSize: 18,
               }}
             >
-              ðŸ§¬
+              🧬
             </div>
             <div>
               <h1
@@ -3909,7 +3829,7 @@ export default function App() {
                 Generative AI Workshop
               </h1>
               <p style={{ margin: 0, fontSize: 11, color: COLORS.textMuted }}>
-                Ä°nteraktif Ã–ÄŸrenme Platformu
+                İnteraktif Öğrenme Platformu
               </p>
             </div>
           </div>
@@ -3962,5 +3882,3 @@ export default function App() {
     </div>
   );
 }
-
-
