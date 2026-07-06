@@ -3831,10 +3831,112 @@ function PromptTab() {
 }
 
 // ============================================================
+// TAB: AKTİVASYON FONKSİYONLARI
+// ============================================================
+const ACTIVATION_DOMAIN = { xMin: -5, xMax: 5, yMin: -5, yMax: 5 };
+const CHART_SIZE = 340;
+
+// Maps a math-space (x, y) point to SVG pixel coordinates for a square
+// chart of `size` pixels covering the given domain.
+const toSvgPoint = (x, y, domain, size) => {
+  const { xMin, xMax, yMin, yMax } = domain;
+  const px = ((x - xMin) / (xMax - xMin)) * size;
+  const py = size - ((y - yMin) / (yMax - yMin)) * size;
+  return [px, py];
+};
+
+// Samples fn(x) across the domain and returns an SVG polyline `points` string.
+const buildCurvePoints = (fn, domain, size, steps = 100) => {
+  const { xMin, xMax } = domain;
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const x = xMin + ((xMax - xMin) * i) / steps;
+    const y = fn(x);
+    const [px, py] = toSvgPoint(x, y, domain, size);
+    pts.push(`${px.toFixed(2)},${py.toFixed(2)}`);
+  }
+  return pts.join(" ");
+};
+
+function ActivationAxes({ domain, size }) {
+  const [originX, originY] = toSvgPoint(0, 0, domain, size);
+  return (
+    <g>
+      <line x1={0} y1={originY} x2={size} y2={originY} stroke={COLORS.border} strokeWidth={1} />
+      <line x1={originX} y1={0} x2={originX} y2={size} stroke={COLORS.border} strokeWidth={1} />
+      <text x={size - 4} y={originY - 6} textAnchor="end" fill={COLORS.textMuted} fontSize={10}>
+        x
+      </text>
+      <text x={originX + 6} y={10} fill={COLORS.textMuted} fontSize={10}>
+        y
+      </text>
+    </g>
+  );
+}
+
+function ComparisonChart() {
+  const [visible, setVisible] = useState(
+    Object.fromEntries(SCALAR_ACTIVATIONS.map((a) => [a.key, true]))
+  );
+
+  return (
+    <Card title="📊 Fonksiyonları Karşılaştır">
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+        {SCALAR_ACTIVATIONS.map((a) => (
+          <Button
+            key={a.key}
+            active={visible[a.key]}
+            color={a.color}
+            onClick={() => setVisible((v) => ({ ...v, [a.key]: !v[a.key] }))}
+          >
+            {a.label}
+          </Button>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${CHART_SIZE} ${CHART_SIZE}`} style={{ width: "100%", maxWidth: 420 }}>
+        <ActivationAxes domain={ACTIVATION_DOMAIN} size={CHART_SIZE} />
+        {SCALAR_ACTIVATIONS.map(
+          (a) =>
+            visible[a.key] && (
+              <polyline
+                key={a.key}
+                fill="none"
+                stroke={a.color}
+                strokeWidth={2}
+                points={buildCurvePoints(a.fn, ACTIVATION_DOMAIN, CHART_SIZE)}
+              />
+            )
+        )}
+      </svg>
+      <InfoBox type="info">
+        Softmax burada gösterilmez çünkü tek bir sayı değil, bir vektör alır — aşağıdaki
+        "Detaylı İnceleme" bölümünde ayrı olarak ele alınır.
+      </InfoBox>
+    </Card>
+  );
+}
+
+function ActivationFunctionsTab() {
+  return (
+    <div>
+      <h2 style={{ color: COLORS.white, fontSize: 28, marginBottom: 8, fontWeight: 700 }}>
+        Aktivasyon Fonksiyonları
+      </h2>
+      <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
+        Sinir ağlarında doğrusal olmayanlığı (non-linearity) sağlayan aktivasyon fonksiyonlarını
+        interaktif grafiklerle keşfedin.
+      </p>
+      <ComparisonChart />
+    </div>
+  );
+}
+
+// ============================================================
 // MAIN APP
 // ============================================================
 const tabs = [
   { key: "deep", label: "Derin Öğrenme", icon: "🧠", component: DeepLearningTab },
+  { key: "activation", label: "Aktivasyon Fonksiyonları", icon: "📈", component: ActivationFunctionsTab },
   { key: "transformer", label: "Transformer", icon: "⚡", component: TransformerTab },
   { key: "tokenization", label: "Tokenization", icon: "✂️", component: TokenizationTab },
   { key: "llm", label: "LLM", icon: "🤖", component: LLMTab },
