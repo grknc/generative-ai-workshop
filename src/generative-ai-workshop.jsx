@@ -15,6 +15,87 @@ const softmax = (arr) => {
   return exps.map((e) => e / sum);
 };
 
+const linear = (x) => x;
+const tanhFn = (x) => Math.tanh(x);
+const leakyRelu = (x, alpha = 0.1) => (x >= 0 ? x : alpha * x);
+
+const SCALAR_ACTIVATIONS = [
+  {
+    key: "linear",
+    label: "Linear",
+    color: COLORS.accentBlue,
+    fn: (x) => linear(x),
+    formula: "f(x) = x",
+    description: "Girdiyi olduğu gibi geçirir; doğrusaldır (non-linear değildir).",
+    pros: ["Basit ve hızlı hesaplanır", "Doygunlaşmaz (saturate olmaz)"],
+    cons: [
+      "Doğrusal olmayan örüntüleri öğrenemez — katmanlar üst üste konsa bile ağ yine tek bir doğrusal fonksiyona indirgenir",
+    ],
+  },
+  {
+    key: "sigmoid",
+    label: "Sigmoid",
+    color: COLORS.accent,
+    fn: (x) => sigmoid(x),
+    formula: "f(x) = 1 / (1 + e⁻ˣ)",
+    description: "Çıktıyı (0, 1) aralığına sıkıştırır; olasılık gibi yorumlanabilir.",
+    pros: ["Çıktı (0,1) aralığında — olasılık yorumuna uygun", "Türevi hesaplaması kolay"],
+    cons: [
+      "Uç değerlerde gradyan neredeyse sıfırlanır (vanishing gradient)",
+      "Çıktı sıfır merkezli değildir",
+    ],
+  },
+  {
+    key: "tanh",
+    label: "Tanh",
+    color: COLORS.accentPurple,
+    fn: (x) => tanhFn(x),
+    formula: "f(x) = tanh(x)",
+    description: "Sigmoid'e benzer, ama çıktı (-1, 1) aralığında ve sıfır merkezlidir.",
+    pros: ["Sıfır merkezli çıktı — Sigmoid'e göre öğrenmeyi kolaylaştırır"],
+    cons: ["Uç değerlerde yine vanishing gradient sorunu yaşanır"],
+  },
+  {
+    key: "relu",
+    label: "ReLU",
+    color: COLORS.accentOrange,
+    fn: (x) => relu(x),
+    formula: "f(x) = max(0, x)",
+    description: "Negatifleri sıfırlar, pozitifleri olduğu gibi geçirir.",
+    pros: ["Hesaplaması çok hızlı", "Pozitif bölgede gradyan kaybını azaltır"],
+    cons: [
+      '"Dying ReLU": negatif girdilerde gradyan sıfır kalır, nöron öğrenmeyi bırakabilir',
+    ],
+  },
+  {
+    key: "leakyRelu",
+    label: "Leaky ReLU",
+    color: COLORS.accentPink,
+    fn: (x, alpha = 0.1) => leakyRelu(x, alpha),
+    formula: "f(x) = x (x≥0), αx (x<0)",
+    description: "ReLU'nun negatif tarafa küçük bir eğim tanıyan versiyonu.",
+    pros: ["Dying ReLU sorununu hafifletir — negatif girdilerde de küçük bir gradyan kalır"],
+    cons: ["α bir hiperparametredir, en iyi değeri veri setine göre değişir"],
+  },
+];
+
+const SOFTMAX_INFO = {
+  key: "softmax",
+  label: "Softmax",
+  color: COLORS.accentRed,
+  formula: "softmax(zᵢ) = eᶻⁱ / Σⱼ eᶻʲ",
+  description: "Bir vektörü, elemanları toplamı 1 olan bir olasılık dağılımına dönüştürür.",
+  pros: [
+    "Çok sınıflı sınıflandırmada çıkış katmanı için idealdir",
+    "Sonuçlar doğrudan olasılık olarak yorumlanabilir",
+  ],
+  cons: [
+    "Büyük değerlere duyarlıdır — sayısal kararlılık için genelde max çıkarma tekniği kullanılır",
+  ],
+};
+
+const ALL_ACTIVATIONS = [...SCALAR_ACTIVATIONS, SOFTMAX_INFO];
+
 // ============================================================
 // TAB 1: DEEP LEARNING
 // ============================================================
