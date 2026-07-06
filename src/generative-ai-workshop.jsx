@@ -4110,6 +4110,77 @@ function ActivationFunctionsTab() {
 }
 
 // ============================================================
+// TAB: AĞIRLIK BAŞLATMA
+// ============================================================
+const WEIGHT_INIT_METHODS = [
+  {
+    key: "zero",
+    label: "Zero Initialization",
+    color: COLORS.accentBlue,
+    formula: "W = 0, b = 0",
+    description: "Tüm ağırlıklar ve bias'lar sıfırla başlatılır.",
+    note: {
+      type: "warning",
+      text: "Simetri kırılmaz — aynı katmandaki tüm nöronlar özdeş gradyan alır ve öğrenme boyunca birbirinden ayrışamaz.",
+    },
+    example: null,
+  },
+  {
+    key: "random",
+    label: "Random Initialization (naif)",
+    color: COLORS.accentPurple,
+    formula: "W ~ N(0, 1)",
+    description:
+      "Ağırlıklar büyük ölçekli rastgele değerlerle, katman boyutu dikkate alınmadan başlatılır.",
+    note: {
+      type: "warning",
+      text: "Derin ağlarda ileri/geri yayılımda değerler katman katman büyüyerek patlayabilir (exploding) veya küçülerek kaybolabilir (vanishing gradient).",
+    },
+    example: null,
+  },
+  {
+    key: "normalUniform",
+    label: "Normal/Uniform (küçük ölçek)",
+    color: COLORS.accentPink,
+    formula: "W ~ N(0, 0.01²)  veya  W ~ U(-0.01, 0.01)",
+    description:
+      "Sabit küçük bir ölçekle rastgele başlatma; simetriyi kırar ama katman boyutunu (fan_in/fan_out) hesaba katmaz.",
+    note: {
+      type: "warning",
+      text: "Çok derin ağlarda hâlâ vanishing/exploding riski taşır çünkü ölçek katmandan katmana sabittir.",
+    },
+    example: null,
+  },
+  {
+    key: "glorot",
+    label: "Xavier/Glorot Initialization",
+    color: COLORS.accent,
+    formula: "Var(W) = 2 / (fan_in + fan_out)",
+    description:
+      "Sigmoid/tanh gibi simetrik doygun aktivasyonlarla kullanılmak üzere, ileri ve geri yayılımdaki sinyal varyansını katman boyunca korumak için tasarlanmıştır.",
+    note: {
+      type: "success",
+      text: "fan_in ve fan_out'u birlikte dikkate alarak derin ağlarda sinyal ölçeğini dengeler.",
+    },
+    example:
+      "fan_in=128, fan_out=64 için: limit = √(6/(128+64)) = √(6/192) ≈ 0.177 → W ~ U(-0.177, 0.177)  (Normal sürüm: std = √(2/192) ≈ 0.102)",
+  },
+  {
+    key: "he",
+    label: "Kaiming/He Initialization",
+    color: COLORS.accentOrange,
+    formula: "Var(W) = 2 / fan_in",
+    description:
+      "ReLU ve türevleri negatif girdileri sıfırladığı için etkin varyansı yarıya düşürür; He başlatma bunu telafi etmek üzere sadece fan_in kullanır ve varyansı 2 ile çarpar.",
+    note: {
+      type: "success",
+      text: "ReLU tabanlı derin ağlarda Glorot'a göre daha kararlı gradyan akışı sağlar.",
+    },
+    example: "fan_in=128 için: std = √(2/128) ≈ 0.125 → W ~ N(0, 0.125²)",
+  },
+];
+
+// ============================================================
 // MAIN APP
 // ============================================================
 const tabs = [
