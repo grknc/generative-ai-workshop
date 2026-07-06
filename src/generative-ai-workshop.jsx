@@ -4010,6 +4010,71 @@ function ScalarActivationDetail({ activation }) {
   );
 }
 
+function SoftmaxDetail() {
+  const [logits, setLogits] = useState([1, 2, -1, 0]);
+  const probs = softmax(logits);
+
+  return (
+    <div>
+      {logits.map((z, i) => (
+        <Slider
+          key={i}
+          label={`z${i + 1}`}
+          value={z}
+          onChange={(v) => setLogits((ls) => ls.map((l, j) => (j === i ? v : l)))}
+          min={-5}
+          max={5}
+          step={0.1}
+        />
+      ))}
+      <div style={{ display: "flex", gap: 10, marginTop: 12, marginBottom: 12 }}>
+        {probs.map((p, i) => (
+          <div key={i} style={{ flex: 1, textAlign: "center" }}>
+            <div style={{ color: COLORS.textMuted, fontSize: 11, marginBottom: 4 }}>
+              z{i + 1}={logits[i].toFixed(1)}
+            </div>
+            <div
+              style={{
+                height: 100,
+                background: COLORS.surfaceLight,
+                borderRadius: 6,
+                display: "flex",
+                alignItems: "flex-end",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: "100%",
+                  height: `${p * 100}%`,
+                  background: COLORS.accentRed,
+                  transition: "height 0.3s ease",
+                }}
+              />
+            </div>
+            <div
+              style={{
+                color: COLORS.accentRed,
+                fontSize: 13,
+                fontWeight: 700,
+                marginTop: 4,
+                fontFamily: "monospace",
+              }}
+            >
+              {(p * 100).toFixed(1)}%
+            </div>
+          </div>
+        ))}
+      </div>
+      <InfoBox type="success">
+        Toplam: {probs.map((p) => (p * 100).toFixed(1) + "%").join(" + ")} ={" "}
+        <strong>{(probs.reduce((a, b) => a + b, 0) * 100).toFixed(1)}%</strong> (her zaman %100)
+      </InfoBox>
+      <ActivationProsCons activation={SOFTMAX_INFO} />
+    </div>
+  );
+}
+
 function ActivationDetail() {
   const [selected, setSelected] = useState("sigmoid");
   const activation = SCALAR_ACTIVATIONS.find((a) => a.key === selected);
@@ -4017,13 +4082,13 @@ function ActivationDetail() {
   return (
     <Card title="🔍 Detaylı İnceleme">
       <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
-        {SCALAR_ACTIVATIONS.map((a) => (
+        {ALL_ACTIVATIONS.map((a) => (
           <Button key={a.key} active={selected === a.key} color={a.color} onClick={() => setSelected(a.key)}>
             {a.label}
           </Button>
         ))}
       </div>
-      <ScalarActivationDetail activation={activation} />
+      {selected === "softmax" ? <SoftmaxDetail /> : <ScalarActivationDetail activation={activation} />}
     </Card>
   );
 }
