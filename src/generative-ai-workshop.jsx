@@ -4180,12 +4180,67 @@ const WEIGHT_INIT_METHODS = [
   },
 ];
 
+function WeightInitMethodCard({ method }) {
+  return (
+    <div
+      style={{
+        background: COLORS.surfaceLight,
+        border: `1px solid ${COLORS.border}`,
+        borderLeft: `3px solid ${method.color}`,
+        borderRadius: 10,
+        padding: 16,
+      }}
+    >
+      <div style={{ marginBottom: 10 }}>
+        <Badge text={method.label} color={method.color} />
+      </div>
+      <p style={{ color: COLORS.textDim, fontSize: 13, lineHeight: 1.6, marginBottom: 10 }}>
+        {method.description}
+      </p>
+      <InfoBox type="info">
+        <code style={{ fontFamily: "monospace" }}>{method.formula}</code>
+      </InfoBox>
+      <InfoBox type={method.note.type}>
+        {method.note.type === "success" ? "✅ " : "⚠️ "}
+        {method.note.text}
+      </InfoBox>
+      {method.example && (
+        <InfoBox type="success">
+          <strong>Örnek:</strong> {method.example}
+        </InfoBox>
+      )}
+    </div>
+  );
+}
+
+function WeightInitTab() {
+  return (
+    <div>
+      <h2 style={{ color: COLORS.white, fontSize: 28, marginBottom: 8, fontWeight: 700 }}>
+        Ağırlık Başlatma
+      </h2>
+      <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
+        Sinir ağlarında ağırlık ve bias değerlerinin nasıl başlatıldığı, eğitimin başındaki
+        gradyan akışını doğrudan etkiler. Aşağıda beş temel başlatma yöntemi karşılaştırılıyor.
+      </p>
+      <Card title="🎯 Ağırlık Başlatma Yöntemleri">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          {WEIGHT_INIT_METHODS.map((m) => (
+            <WeightInitMethodCard key={m.key} method={m} />
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 // ============================================================
 // MAIN APP
 // ============================================================
 const tabs = [
   { key: "deep", label: "Derin Öğrenme", icon: "🧠", component: DeepLearningTab },
   { key: "activation", label: "Aktivasyon Fonksiyonları", icon: "📈", component: ActivationFunctionsTab },
+  { key: "weightinit", label: "Ağırlık Başlatma", icon: "🎯", component: WeightInitTab },
   { key: "transformer", label: "Transformer", icon: "⚡", component: TransformerTab },
   { key: "tokenization", label: "Tokenization", icon: "✂️", component: TokenizationTab },
   { key: "llm", label: "LLM", icon: "🤖", component: LLMTab },
