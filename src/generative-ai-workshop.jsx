@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import FaceAnalysisTab from "./face-analysis-tab";
-import { COLORS } from "./colors";
+import { COLORS, applyColorTheme } from "./colors";
 import { Card, Button, Slider, Badge, InfoBox } from "./shared-ui";
 
 // ============================================================
@@ -152,6 +152,15 @@ function DeepLearningTab() {
     }
     return () => clearInterval(intervalRef.current);
   }, [autoTrain, trainStep]);
+
+  // Aktivasyon fonksiyonu veya hedef sınıf değişince farklı bir eğitim hedefi
+  // başlar — loss grafiğinin yanıltıcı bir sıçrama göstermemesi için epoch/loss
+  // geçmişi bu değişikliği tetikleyen olayda sıfırlanır (bkz. Aktivasyon
+  // Fonksiyonu ve Hedef Sınıf butonlarındaki onClick).
+  const resetTraining = () => {
+    setEpoch(0);
+    setLossHistory([]);
+  };
 
   const { hidden, output, loss } = forwardPass();
 
@@ -366,13 +375,23 @@ function DeepLearningTab() {
               <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
                 <Button
                   active={activationFn === "relu"}
-                  onClick={() => setActivationFn("relu")}
+                  onClick={() => {
+                    if (activationFn !== "relu") {
+                      setActivationFn("relu");
+                      resetTraining();
+                    }
+                  }}
                 >
                   ReLU
                 </Button>
                 <Button
                   active={activationFn === "sigmoid"}
-                  onClick={() => setActivationFn("sigmoid")}
+                  onClick={() => {
+                    if (activationFn !== "sigmoid") {
+                      setActivationFn("sigmoid");
+                      resetTraining();
+                    }
+                  }}
                 >
                   Sigmoid
                 </Button>
@@ -386,7 +405,12 @@ function DeepLearningTab() {
                   <Button
                     key={i}
                     active={target[i] === 1}
-                    onClick={() => setTarget([0, 0, 0].map((_, j) => (j === i ? 1 : 0)))}
+                    onClick={() => {
+                      if (target[i] !== 1) {
+                        setTarget([0, 0, 0].map((_, j) => (j === i ? 1 : 0)));
+                        resetTraining();
+                      }
+                    }}
                     color={COLORS.accentOrange}
                   >
                     Sınıf {i + 1}
@@ -639,6 +663,8 @@ function DeepLearningTab() {
           </table>
         </div>
       </Card>
+
+      <QuizSection questions={QUIZ_DATA.deep} />
     </div>
   );
 }
@@ -646,21 +672,78 @@ function DeepLearningTab() {
 // ============================================================
 // TAB 2: TRANSFORMER
 // ============================================================
+const TRANSFORMER_CONCEPTS = {
+  tokenization:
+    "Token, modele verilmeden önce metnin bölündüğü en küçük birimdir (kelime, kelime parçası veya karakter olabilir). Model kelimeleri değil, bu token dizisini işler.",
+  embedding:
+    "Her token, anlamsal ilişkilerin öğrenilebilmesi için sabit boyutlu bir sayı vektörüne dönüştürülür. Anlamca yakın kelimelerin vektörleri de birbirine yakın olur.",
+  positional:
+    "Self-attention token sırasını doğrudan bilmez, tüm token'lara aynı anda bakar. Bu yüzden her token vektörüne konumunu belirten bir sinyal eklenir.",
+  attention:
+    "Her token, cümledeki diğer token'lara ne kadar \"dikkat\" etmesi gerektiğini öğrenir; bu sayede uzak kelimeler arasındaki ilişkiler de (örn. bir zamirin hangi isme atıfta bulunduğu) yakalanabilir. Tek bir attention hesaplaması genelde tek tür ilişkiyi öğrenir (örn. sadece özne-yüklem) — bu yüzden işlem paralel \"head\"lerde tekrarlanır: her head'in kendi Q/K/V ağırlıkları vardır ve zamanla farklı bir ilişki türüne (sözdizimsel, anlamsal, konumsal vb.) uzmanlaşır, sonunda tüm head'lerin çıktıları birleştirilir. Not: Bu demoda her head'in skorları gösterim amaçlı rastgele üretilir; gerçek bir modelde bu ağırlıklar eğitimle öğrenilir.",
+  qkv:
+    "Her token'dan üç vektör türetilir: Query (ne arıyorum?), Key (ben neyim?), Value (bilgim ne?). Attention skoru Query-Key benzerliğinden hesaplanır, sonuç Value'ları ağırlıklandırmak için kullanılır.",
+  ffn:
+    "Attention çıktısındaki her token vektörü, aynı küçük sinir ağından bağımsız olarak geçirilir (genelde 4× geniş gizli katman). Bu katman, attention'ın bulduğu ilişkileri daha karmaşık özelliklere dönüştürür.",
+  output:
+    "Son vektör, kelime dağarcığındaki her token için bir skora dönüştürülür (softmax). En olası token bir sonraki token olarak üretilir.",
+};
+
+function ConceptToggle({ termKey, expandedTerms, onToggle, color }) {
+  const isOpen = expandedTerms.has(termKey);
+  return (
+    <button
+      onClick={() => onToggle(termKey)}
+      title={isOpen ? "Açıklamayı gizle" : "Kavramı açıkla"}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: 18,
+        height: 18,
+        borderRadius: "50%",
+        border: `1px solid ${isOpen ? color : COLORS.textMuted}`,
+        background: isOpen ? `${color}22` : "transparent",
+        color: isOpen ? color : COLORS.textMuted,
+        fontSize: 11,
+        fontWeight: 700,
+        cursor: "pointer",
+        marginLeft: 6,
+        lineHeight: 1,
+        padding: 0,
+        fontFamily: "inherit",
+        verticalAlign: "middle",
+      }}
+    >
+      ⓘ
+    </button>
+  );
+}
+
 function TransformerTab() {
-  const [inputText, setInputText] = useState("Kediler çok sevimlidir");
+  const [inputText, setInputText] = useState("Kediler çok sevimli hayvanlar olduğu için onları herkes sever");
   const [tokens, setTokens] = useState([]);
   const [attentionWeights, setAttentionWeights] = useState([]);
   const [selectedHead, setSelectedHead] = useState(0);
   const [showStage, setShowStage] = useState("all");
+  const [expandedTerms, setExpandedTerms] = useState(new Set());
+  const toggleTerm = (key) =>
+    setExpandedTerms((prev) => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
   const [embedDim, setEmbedDim] = useState(4);
   const [rawScores, setRawScores] = useState([]);
   const [selectedAttnRow, setSelectedAttnRow] = useState(null);
+  const [selectedEmbedToken, setSelectedEmbedToken] = useState(null);
 
   // Generate stable raw scores only when text changes
   useEffect(() => {
     const words = inputText.split(/\s+/).filter(Boolean);
     setTokens(words);
     setSelectedAttnRow(null);
+    setSelectedEmbedToken(null);
 
     const n = words.length;
     const heads = 4;
@@ -808,7 +891,16 @@ function TransformerTab() {
           <div style={{ marginBottom: 20 }}>
             <h4 style={{ color: COLORS.accentBlue, margin: "0 0 8px 0", fontSize: 14 }}>
               1. Tokenization
+              <ConceptToggle
+                termKey="tokenization"
+                expandedTerms={expandedTerms}
+                onToggle={toggleTerm}
+                color={COLORS.accentBlue}
+              />
             </h4>
+            {expandedTerms.has("tokenization") && (
+              <InfoBox>{TRANSFORMER_CONCEPTS.tokenization}</InfoBox>
+            )}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {tokens.map((t, i) => (
                 <div
@@ -838,7 +930,16 @@ function TransformerTab() {
           <div style={{ marginBottom: 20 }}>
             <h4 style={{ color: COLORS.accentPurple, margin: "0 0 8px 0", fontSize: 14 }}>
               2. Embedding (d={embedDim})
+              <ConceptToggle
+                termKey="embedding"
+                expandedTerms={expandedTerms}
+                onToggle={toggleTerm}
+                color={COLORS.accentPurple}
+              />
             </h4>
+            {expandedTerms.has("embedding") && (
+              <InfoBox>{TRANSFORMER_CONCEPTS.embedding}</InfoBox>
+            )}
             <Slider
               label="Embedding Boyutu"
               value={embedDim}
@@ -877,16 +978,29 @@ function TransformerTab() {
                 <tbody>
                   {tokens.map((t, i) => {
                     const emb = generateEmbedding(t, embedDim);
+                    const isSelected = selectedEmbedToken === i;
                     return (
-                      <tr key={i}>
+                      <tr
+                        key={i}
+                        onClick={() =>
+                          setSelectedEmbedToken(isSelected ? null : i)
+                        }
+                        style={{
+                          cursor: "pointer",
+                          background: isSelected
+                            ? `${COLORS.accentPurple}11`
+                            : "transparent",
+                          transition: "background 0.2s",
+                        }}
+                      >
                         <td
                           style={{
                             padding: "4px 8px",
-                            color: COLORS.text,
+                            color: isSelected ? COLORS.accentPurple : COLORS.text,
                             fontWeight: 500,
                           }}
                         >
-                          {t}
+                          {t} {isSelected ? "▼" : "▶"}
                         </td>
                         {emb.map((v, j) => (
                           <td
@@ -906,7 +1020,130 @@ function TransformerTab() {
                   })}
                 </tbody>
               </table>
+              <div style={{ color: COLORS.textMuted, fontSize: 10, marginTop: 4 }}>
+                💡 Bir token'a tıklayarak d0, d1, d2... değerlerinin nasıl hesaplandığını görün
+              </div>
             </div>
+
+            {/* Embedding Calculation Breakdown */}
+            {selectedEmbedToken !== null && tokens[selectedEmbedToken] && (() => {
+              const token = tokens[selectedEmbedToken];
+              const chars = token.split("");
+              const codes = chars.map((c) => c.charCodeAt(0));
+              const seed = codes.reduce((a, c) => a + c, 0);
+              const dims = Array.from({ length: embedDim }, (_, i) => {
+                const sinPart = Math.sin(seed * (i + 1) * 0.1) * 0.5;
+                const cosPart = Math.cos(seed * (i + 1) * 0.3) * 0.5;
+                return { i, sinPart, cosPart, value: parseFloat((sinPart + cosPart).toFixed(3)) };
+              });
+
+              return (
+                <div
+                  style={{
+                    background: `${COLORS.accentPurple}08`,
+                    border: `1px solid ${COLORS.accentPurple}33`,
+                    borderRadius: 10,
+                    padding: 20,
+                    marginTop: 16,
+                  }}
+                >
+                  <h4 style={{ color: COLORS.accentPurple, margin: "0 0 16px 0", fontSize: 15 }}>
+                    📐 Embedding Hesaplama: "{token}" token'ı için
+                  </h4>
+
+                  {/* Step 1: Character codes -> seed */}
+                  <div style={{ marginBottom: 16 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                      <Badge text="Adım 1" color={COLORS.accentBlue} />
+                      <span style={{ color: COLORS.text, fontSize: 13, fontWeight: 500 }}>
+                        Karakter Kodları Toplamı (seed)
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {chars.map((c, k) => (
+                        <div
+                          key={k}
+                          style={{
+                            background: COLORS.surfaceLight,
+                            borderRadius: 6,
+                            padding: "8px 14px",
+                            textAlign: "center",
+                            minWidth: 50,
+                          }}
+                        >
+                          <div style={{ color: COLORS.textMuted, fontSize: 10, marginBottom: 2 }}>
+                            "{c}"
+                          </div>
+                          <div style={{ color: COLORS.accentBlue, fontSize: 15, fontWeight: 700, fontFamily: "monospace" }}>
+                            {codes[k]}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ marginTop: 8, background: COLORS.surfaceLight, borderRadius: 6, padding: "8px 14px", display: "inline-block" }}>
+                      <span style={{ color: COLORS.textMuted, fontSize: 12 }}>seed = </span>
+                      <span style={{ color: COLORS.accentBlue, fontSize: 14, fontWeight: 700, fontFamily: "monospace" }}>
+                        {codes.join(" + ")} = {seed}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Step 2: Per-dimension sin/cos calculation */}
+                  <div style={{ marginBottom: 16 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                      <Badge text="Adım 2" color={COLORS.accentPurple} />
+                      <span style={{ color: COLORS.text, fontSize: 13, fontWeight: 500 }}>
+                        Her Boyut İçin sin/cos Hesabı
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      {dims.map(({ i, sinPart, cosPart, value }) => (
+                        <div
+                          key={i}
+                          style={{
+                            background: COLORS.surfaceLight,
+                            borderRadius: 6,
+                            padding: "10px 14px",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 12,
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <Badge text={`d${i}`} color={COLORS.accentPurple} />
+                          <span style={{ color: COLORS.textDim, fontSize: 12, fontFamily: "monospace" }}>
+                            sin({seed}×{i + 1}×0.1)×0.5 = {sinPart.toFixed(3)}
+                          </span>
+                          <span style={{ color: COLORS.textMuted, fontSize: 12 }}>+</span>
+                          <span style={{ color: COLORS.textDim, fontSize: 12, fontFamily: "monospace" }}>
+                            cos({seed}×{i + 1}×0.3)×0.5 = {cosPart.toFixed(3)}
+                          </span>
+                          <span style={{ color: COLORS.textMuted, fontSize: 12 }}>=</span>
+                          <span
+                            style={{
+                              color: value > 0 ? COLORS.accent : COLORS.accentRed,
+                              fontSize: 14,
+                              fontWeight: 700,
+                              fontFamily: "monospace",
+                            }}
+                          >
+                            {value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <InfoBox type="warning">
+                    Not: Bu, gerçek bir modeldeki öğrenilmiş (trained) embedding tablosu değil —
+                    aynı kelimenin her zaman aynı vektöre gitmesi için kullanılan deterministik bir
+                    demo formülüdür. Gerçek bir modelde bu değerler, milyonlarca örnekle eğitim
+                    sırasında öğrenilen serbest parametrelerdir (rastgele başlatılıp
+                    backpropagation ile güncellenirler).
+                  </InfoBox>
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -915,7 +1152,16 @@ function TransformerTab() {
           <div style={{ marginBottom: 20 }}>
             <h4 style={{ color: COLORS.accentOrange, margin: "0 0 8px 0", fontSize: 14 }}>
               3. Positional Encoding
+              <ConceptToggle
+                termKey="positional"
+                expandedTerms={expandedTerms}
+                onToggle={toggleTerm}
+                color={COLORS.accentOrange}
+              />
             </h4>
+            {expandedTerms.has("positional") && (
+              <InfoBox>{TRANSFORMER_CONCEPTS.positional}</InfoBox>
+            )}
             <InfoBox type="warning">
               PE(pos, 2i) = sin(pos / 10000^(2i/d_model)) — Her token'a konum bilgisi eklenir
             </InfoBox>
@@ -949,7 +1195,28 @@ function TransformerTab() {
             <div style={{ marginBottom: 20 }}>
               <h4 style={{ color: COLORS.accent, margin: "0 0 8px 0", fontSize: 14 }}>
                 4. Multi-Head Self-Attention
+                <ConceptToggle
+                  termKey="attention"
+                  expandedTerms={expandedTerms}
+                  onToggle={toggleTerm}
+                  color={COLORS.accent}
+                />
               </h4>
+              {expandedTerms.has("attention") && (
+                <InfoBox type="success">{TRANSFORMER_CONCEPTS.attention}</InfoBox>
+              )}
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                <span style={{ color: COLORS.textMuted, fontSize: 12 }}>Q, K, V nedir?</span>
+                <ConceptToggle
+                  termKey="qkv"
+                  expandedTerms={expandedTerms}
+                  onToggle={toggleTerm}
+                  color={COLORS.accent}
+                />
+              </div>
+              {expandedTerms.has("qkv") && (
+                <InfoBox>{TRANSFORMER_CONCEPTS.qkv}</InfoBox>
+              )}
               <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
                 {[0, 1, 2, 3].map((h) => (
                   <Button
@@ -1256,7 +1523,16 @@ function TransformerTab() {
           <div style={{ marginBottom: 20 }}>
             <h4 style={{ color: COLORS.accentPink, margin: "0 0 8px 0", fontSize: 14 }}>
               5. Feed-Forward Network
+              <ConceptToggle
+                termKey="ffn"
+                expandedTerms={expandedTerms}
+                onToggle={toggleTerm}
+                color={COLORS.accentPink}
+              />
             </h4>
+            {expandedTerms.has("ffn") && (
+              <InfoBox>{TRANSFORMER_CONCEPTS.ffn}</InfoBox>
+            )}
             <InfoBox>
               FFN(x) = max(0, xW₁ + b₁)W₂ + b₂ — Her pozisyon bağımsız olarak işlenir (genellikle
               4×d_model genişliğinde)
@@ -1267,7 +1543,16 @@ function TransformerTab() {
           <div>
             <h4 style={{ color: COLORS.accentRed, margin: "0 0 8px 0", fontSize: 14 }}>
               6. Çıktı — Sonraki Token Tahmini
+              <ConceptToggle
+                termKey="output"
+                expandedTerms={expandedTerms}
+                onToggle={toggleTerm}
+                color={COLORS.accentRed}
+              />
             </h4>
+            {expandedTerms.has("output") && (
+              <InfoBox>{TRANSFORMER_CONCEPTS.output}</InfoBox>
+            )}
             <InfoBox>
               Model, girdideki tüm token'ları işledikten sonra sonraki en olası token'ları tahmin eder.
               Olasılıklar softmax ile hesaplanır.
@@ -1334,6 +1619,8 @@ function TransformerTab() {
           </div>
         )}
       </Card>
+
+      <QuizSection questions={QUIZ_DATA.transformer} />
     </div>
   );
 }
@@ -1808,6 +2095,8 @@ function TokenizationTab() {
           </div>
         )}
       </Card>
+
+      <QuizSection questions={QUIZ_DATA.tokenization} />
     </div>
   );
 }
@@ -1815,8 +2104,36 @@ function TokenizationTab() {
 // ============================================================
 // TAB 4: LLM ARCHITECTURE
 // ============================================================
+const LLM_CONCEPTS = [
+  {
+    key: "llm",
+    label: "LLM (Büyük Dil Modeli) Nedir?",
+    color: COLORS.accentBlue,
+    text: "Devasa miktarda metin üzerinde eğitilmiş, milyarlarca parametreye sahip bir sinir ağıdır (genellikle Transformer mimarisiyle kurulur). Temel görevi, verilen bir metin dizisinden sonraki en olası kelimeyi/token'ı tahmin etmektir — ama bu basit görev, ölçek büyüdükçe metin üretme, soru cevaplama, özetleme, kod yazma gibi geniş bir yetenek yelpazesine dönüşür.",
+  },
+  {
+    key: "contextWindow",
+    label: "Context Window (Bağlam Penceresi) Nedir?",
+    color: COLORS.accentPurple,
+    text: "Modelin tek bir istekte aynı anda 'görebildiği' maksimum token (girdi + çıktı) miktarıdır. Örneğin 128K'lık bir bağlam penceresi, yaklaşık 100.000 kelimelik bir metni tek seferde işleyebileceği anlamına gelir. Konuşma geçmişi, dökümanlar, sistem promptu — hepsi bu pencereye dahildir; pencere dolarsa en eski içerik model tarafından 'görülemez' hale gelir.",
+  },
+  {
+    key: "hallucination",
+    label: "Halüsinasyon Nedir?",
+    color: COLORS.accentRed,
+    text: "Modelin, kendinden emin bir dille ama gerçekte yanlış, uydurma veya kaynağı olmayan bilgi üretmesidir (örn. var olmayan bir makaleyi kaynak göstermek). LLM'ler bir sonraki token'ı olasılıksal olarak tahmin eder — 'doğru' olanı değil 'en olası görüneni' üretir; bu yüzden çıktılar her zaman bağımsız olarak doğrulanmalıdır.",
+  },
+];
+
 function LLMTab() {
   const [activeStage, setActiveStage] = useState("pretrain");
+  const [expandedTerms, setExpandedTerms] = useState(new Set());
+  const toggleTerm = (key) =>
+    setExpandedTerms((prev) => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
   const [apiKey, setApiKey] = useState("");
   const [prompt, setPrompt] = useState("");
   const [response, setResponse] = useState("");
@@ -2106,6 +2423,36 @@ function LLMTab() {
       <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
         Büyük Dil Modellerinin eğitim süreçleri ve değerlendirme kriterleri.
       </p>
+
+      {/* Key Concepts */}
+      <Card title="📚 Temel Kavramlar">
+        {LLM_CONCEPTS.map((c, i) => (
+          <div
+            key={c.key}
+            style={{
+              marginBottom: i === LLM_CONCEPTS.length - 1 ? 0 : 14,
+              paddingBottom: i === LLM_CONCEPTS.length - 1 ? 0 : 14,
+              borderBottom:
+                i === LLM_CONCEPTS.length - 1 ? "none" : `1px solid ${COLORS.border}`,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ color: c.color, fontWeight: 600, fontSize: 14 }}>{c.label}</span>
+              <ConceptToggle
+                termKey={c.key}
+                expandedTerms={expandedTerms}
+                onToggle={toggleTerm}
+                color={c.color}
+              />
+            </div>
+            {expandedTerms.has(c.key) && (
+              <div style={{ marginTop: 8 }}>
+                <InfoBox>{c.text}</InfoBox>
+              </div>
+            )}
+          </div>
+        ))}
+      </Card>
 
       {/* Training Pipeline */}
       <Card title="🎓 LLM Eğitim Pipeline">
@@ -2658,20 +3005,41 @@ function LLMTab() {
               }}
               placeholder={currentFtTask.testPlaceholder}
             />
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div style={{ color: COLORS.textDim, fontSize: 13 }}>Tahmin:</div>
               {ftTrained === 0 ? (
                 <Badge text="Model henüz eğitilmedi" color={COLORS.textMuted} />
-              ) : (
-                <>
-                  <div style={{ color: COLORS.text, fontSize: 14, fontWeight: 500 }}>
-                    {currentFtTask.predict(ftTestInput)}
-                  </div>
-                  <span style={{ color: COLORS.textMuted, fontSize: 12 }}>(Güven: {(ftAccuracy * 100).toFixed(0)}%)</span>
-                </>
-              )}
+              ) : (() => {
+                const trainedExamples = allFtExamples.slice(0, ftTrained);
+                const memorized = trainedExamples.find(
+                  (ex) => ex.input.trim().toLowerCase() === ftTestInput.trim().toLowerCase()
+                );
+                const prediction = memorized ? memorized.label : currentFtTask.predict(ftTestInput);
+                return (
+                  <>
+                    <div style={{ color: COLORS.text, fontSize: 14, fontWeight: 500 }}>
+                      {prediction}
+                    </div>
+                    {memorized ? (
+                      <span style={{ color: COLORS.accent, fontSize: 12 }}>
+                        🎯 Eğitim verisinde birebir var (ezberlendi) — Güven: 99%
+                      </span>
+                    ) : (
+                      <span style={{ color: COLORS.textMuted, fontSize: 12 }}>
+                        (Genelleme — Güven: {(ftAccuracy * 100).toFixed(0)}%)
+                      </span>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
+          <InfoBox type="warning">
+            Not: Bu demo eğitim cümlelerini birebir "ezberler" — küçük veri setleriyle fine-tuning
+            yapıldığında gerçek modellerde de benzer bir aşırı öğrenme (overfitting) riski vardır.
+            Eğitim setinde olmayan yeni bir cümle test ederseniz, model önceden var olan genel
+            örüntülere (anahtar kelimelere) göre tahmin yapar.
+          </InfoBox>
         </Card>
       )}
 
@@ -2822,6 +3190,29 @@ function LLMTab() {
                   </div>
                 );
               })}
+
+              {/* Human ranking vs. designed quality */}
+              {(() => {
+                const qualityRank = { high: 0, medium: 1, low: 2 };
+                const idealOrder = [...currentRlhf.responses]
+                  .sort((a, b) => qualityRank[a.quality] - qualityRank[b.quality])
+                  .map((r) => r.id);
+                const matchesIdeal = idealOrder.every((id, i) => rlhfRanking[i] === id);
+                return (
+                  <InfoBox type={matchesIdeal ? "success" : "warning"}>
+                    {matchesIdeal ? (
+                      <>✅ Sıralamanız, yanıtların tasarlanan kalite sırasıyla (detaylı → orta → yetersiz) birebir örtüşüyor.</>
+                    ) : (
+                      <>
+                        ⚠️ Tasarlanan kalite sırası <strong>{idealOrder.map((id) => `Yanıt ${id}`).join(" → ")}</strong> şeklindeydi,
+                        ama siz <strong>{rlhfRanking.map((id) => `Yanıt ${id}`).join(" → ")}</strong> olarak sıraladınız.
+                        RLHF'de ödül modeli tam da <em>sizin verdiğiniz</em> sıralamayı öğrenir — insan etiketleyicinin
+                        hatası ya da tutarsızlığı doğrudan ödül modeline ve dolayısıyla nihai modele yansır.
+                      </>
+                    )}
+                  </InfoBox>
+                );
+              })()}
 
               {/* Step 3: PPO - Interactive */}
               <div style={{ marginTop: 20 }}>
@@ -3133,6 +3524,8 @@ function LLMTab() {
           </div>
         )}
       </Card>
+
+      <QuizSection questions={QUIZ_DATA.llm} />
     </div>
   );
 }
@@ -3140,8 +3533,36 @@ function LLMTab() {
 // ============================================================
 // TAB 5: PROMPT ENGINEERING
 // ============================================================
+const PROMPT_CONCEPTS = [
+  {
+    key: "promptEngineering",
+    label: "Prompt Engineering Nedir?",
+    color: COLORS.accentBlue,
+    text: "Bir yapay zeka modelinden istenen kaliteyi ve tutarlılığı almak için girdi metnini (prompt) bilinçli olarak tasarlama, test etme ve iyileştirme pratiğidir. İyi bir prompt; net bir rol, yeterli bağlam, açık bir görev tanımı ve gerektiğinde örnekler içerir.",
+  },
+  {
+    key: "fewShot",
+    label: "Few-shot / Zero-shot Prompting Nedir?",
+    color: COLORS.accentPurple,
+    text: "Zero-shot, modele hiçbir örnek vermeden doğrudan görevi tarif etmektir — model, eğitim sırasında öğrendiği genel bilgiye güvenir. Few-shot ise prompt içine bir veya birkaç örnek (girdi-çıktı çifti) ekleyerek modele beklenen format ve stili göstermektir; genellikle daha tutarlı sonuçlar verir.",
+  },
+  {
+    key: "systemPrompt",
+    label: "System Prompt Nedir?",
+    color: COLORS.accentOrange,
+    text: "Modelin nasıl davranacağını belirleyen, konuşma boyunca sabit kalan üst seviye bir talimattır (rol, ton, kurallar). Aşağıdaki '5 Adım Prompt Mimarisi'ndeki 'Rol Ver' ve 'Kurallar Koy' adımları, aslında bir system prompt'un iki temel bileşenidir.",
+  },
+];
+
 function PromptTab() {
   const [activeFramework, setActiveFramework] = useState("5step");
+  const [expandedTerms, setExpandedTerms] = useState(new Set());
+  const toggleTerm = (key) =>
+    setExpandedTerms((prev) => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
   const [promptParts, setPromptParts] = useState({
     role: "Sen 10 yıllık deneyimli bir Senior Data Scientist'sin.",
     context:
@@ -3316,6 +3737,36 @@ function PromptTab() {
       <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
         Farklı prompt framework'leri ile etkili promptlar oluşturun ve test edin.
       </p>
+
+      {/* Key Concepts */}
+      <Card title="📚 Temel Kavramlar">
+        {PROMPT_CONCEPTS.map((c, i) => (
+          <div
+            key={c.key}
+            style={{
+              marginBottom: i === PROMPT_CONCEPTS.length - 1 ? 0 : 14,
+              paddingBottom: i === PROMPT_CONCEPTS.length - 1 ? 0 : 14,
+              borderBottom:
+                i === PROMPT_CONCEPTS.length - 1 ? "none" : `1px solid ${COLORS.border}`,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ color: c.color, fontWeight: 600, fontSize: 14 }}>{c.label}</span>
+              <ConceptToggle
+                termKey={c.key}
+                expandedTerms={expandedTerms}
+                onToggle={toggleTerm}
+                color={c.color}
+              />
+            </div>
+            {expandedTerms.has(c.key) && (
+              <div style={{ marginTop: 8 }}>
+                <InfoBox>{c.text}</InfoBox>
+              </div>
+            )}
+          </div>
+        ))}
+      </Card>
 
       {/* Framework selector */}
       <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
@@ -3826,6 +4277,8 @@ function PromptTab() {
           ))}
         </div>
       </Card>
+
+      <QuizSection questions={QUIZ_DATA.prompt} />
     </div>
   );
 }
@@ -4105,6 +4558,8 @@ function ActivationFunctionsTab() {
       </p>
       <ComparisonChart />
       <ActivationDetail />
+
+      <QuizSection questions={QUIZ_DATA.activation} />
     </div>
   );
 }
@@ -4198,7 +4653,9 @@ function WeightInitMethodCard({ method }) {
         {method.description}
       </p>
       <InfoBox type="info">
-        <code style={{ fontFamily: "monospace" }}>{method.formula}</code>
+        <code style={{ fontFamily: "monospace", background: "transparent", color: "inherit" }}>
+          {method.formula}
+        </code>
       </InfoBox>
       <InfoBox type={method.note.type}>
         {method.note.type === "success" ? "✅ " : "⚠️ "}
@@ -4230,6 +4687,9 @@ function WeightInitTab() {
           ))}
         </div>
       </Card>
+      <WeightInitDetail />
+
+      <QuizSection questions={QUIZ_DATA.weightinit} />
     </div>
   );
 }
@@ -4239,6 +4699,660 @@ const WEIGHT_CURVE_DOMAIN = { xMin: -1, xMax: 1, yMin: 0, yMax: 1.15 };
 const glorotLimit = (fanIn, fanOut) => Math.sqrt(6 / (fanIn + fanOut));
 const heStd = (fanIn) => Math.sqrt(2 / fanIn);
 const gaussianBump = (x, std) => Math.exp(-(x * x) / (2 * std * std));
+
+function GlorotPanel() {
+  const [fanIn, setFanIn] = useState(128);
+  const [fanOut, setFanOut] = useState(64);
+  const limit = glorotLimit(fanIn, fanOut);
+  const [boxX1, boxY1] = toSvgPoint(-limit, 1, WEIGHT_CURVE_DOMAIN, CHART_SIZE);
+  const [boxX2, boxY2] = toSvgPoint(limit, 0, WEIGHT_CURVE_DOMAIN, CHART_SIZE);
+
+  return (
+    <div>
+      <Slider label="fan_in" value={fanIn} onChange={setFanIn} min={16} max={512} step={1} />
+      <Slider label="fan_out" value={fanOut} onChange={setFanOut} min={16} max={512} step={1} />
+      <div style={{ color: COLORS.text, fontSize: 14, marginBottom: 12, fontFamily: "monospace" }}>
+        limit = √(6/({fanIn}+{fanOut})) ≈{" "}
+        <strong style={{ color: COLORS.accent }}>{limit.toFixed(4)}</strong>
+        <br />
+        W ~ U(-{limit.toFixed(4)}, {limit.toFixed(4)})
+      </div>
+      <svg viewBox={`0 0 ${CHART_SIZE} ${CHART_SIZE}`} style={{ width: "100%", maxWidth: 420 }}>
+        <ActivationAxes domain={WEIGHT_CURVE_DOMAIN} size={CHART_SIZE} />
+        <rect
+          x={Math.min(boxX1, boxX2)}
+          y={Math.min(boxY1, boxY2)}
+          width={Math.abs(boxX2 - boxX1)}
+          height={Math.abs(boxY2 - boxY1)}
+          fill={COLORS.accent}
+          fillOpacity={0.35}
+          stroke={COLORS.accent}
+          strokeWidth={2}
+        />
+      </svg>
+    </div>
+  );
+}
+
+function HePanel() {
+  const [fanIn, setFanIn] = useState(128);
+  const std = heStd(fanIn);
+  const curvePoints = buildCurvePoints((x) => gaussianBump(x, std), WEIGHT_CURVE_DOMAIN, CHART_SIZE);
+
+  return (
+    <div>
+      <Slider label="fan_in" value={fanIn} onChange={setFanIn} min={16} max={512} step={1} />
+      <div style={{ color: COLORS.text, fontSize: 14, marginBottom: 12, fontFamily: "monospace" }}>
+        std = √(2/{fanIn}) ≈{" "}
+        <strong style={{ color: COLORS.accentOrange }}>{std.toFixed(4)}</strong>
+        <br />
+        W ~ N(0, {std.toFixed(4)}²)
+      </div>
+      <svg viewBox={`0 0 ${CHART_SIZE} ${CHART_SIZE}`} style={{ width: "100%", maxWidth: 420 }}>
+        <ActivationAxes domain={WEIGHT_CURVE_DOMAIN} size={CHART_SIZE} />
+        <polyline fill="none" stroke={COLORS.accentOrange} strokeWidth={2} points={curvePoints} />
+      </svg>
+    </div>
+  );
+}
+
+function WeightInitDetail() {
+  const [selected, setSelected] = useState("glorot");
+
+  return (
+    <Card title="🔍 Detaylı İnceleme">
+      <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+        <Button active={selected === "glorot"} color={COLORS.accent} onClick={() => setSelected("glorot")}>
+          Xavier/Glorot
+        </Button>
+        <Button active={selected === "he"} color={COLORS.accentOrange} onClick={() => setSelected("he")}>
+          Kaiming/He
+        </Button>
+      </div>
+      {selected === "glorot" ? <GlorotPanel /> : <HePanel />}
+    </Card>
+  );
+}
+
+// ============================================================
+// TAB: CLAUDE KULLANIMI
+// ============================================================
+const CLAUDE_METHODS = [
+  {
+    key: "basic",
+    label: "Temel Mesaj İsteği",
+    color: COLORS.accentBlue,
+    description:
+      "Claude API'ye yapılabilecek en basit istek. Her istek en az bir model, bir max_tokens limiti ve bir messages dizisi içermelidir. Yanıt, content içinde bir blok dizisi olarak döner (genelde bir text bloğu).",
+    code: `import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic(); // API key ortam değişkeninden okunur
+
+const response = await client.messages.create({
+  model: "claude-opus-5",
+  max_tokens: 16000,
+  messages: [
+    { role: "user", content: "Fransa'nın başkenti neresi?" },
+  ],
+});
+
+console.log(response.content[0].text);`,
+  },
+  {
+    key: "system",
+    label: "System Prompt",
+    color: COLORS.accentPurple,
+    description:
+      "Claude'a bir rol, ton veya davranış kuralı vermek için kullanılır. messages dizisinden ayrı, üst seviye bir system alanıdır — konuşma boyunca sabit kalır.",
+    code: `const response = await client.messages.create({
+  model: "claude-opus-5",
+  max_tokens: 16000,
+  system: "Sen deneyimli bir veri bilimcisisin. " +
+          "Örnekleri Python ile ver.",
+  messages: [
+    { role: "user", content: "JSON dosyası nasıl okunur?" },
+  ],
+});`,
+  },
+  {
+    key: "multiturn",
+    label: "Çok Turlu Konuşma",
+    color: COLORS.accentOrange,
+    description:
+      "Claude API stateless'tır — sunucu hiçbir konuşmayı hatırlamaz. Her istekte, önceki tüm user/assistant mesajlarını messages dizisinde yeniden göndermeniz gerekir.",
+    code: `const messages = [
+  { role: "user", content: "Benim adım Ayşe." },
+  { role: "assistant", content: "Merhaba Ayşe! Tanıştığımıza memnun oldum." },
+  { role: "user", content: "Adım neydi?" },
+];
+
+const response = await client.messages.create({
+  model: "claude-opus-5",
+  max_tokens: 16000,
+  messages,
+});
+// API geçmişi hatırlamaz — tüm konuşmayı siz taşırsınız.`,
+  },
+  {
+    key: "streaming",
+    label: "Streaming",
+    color: COLORS.accent,
+    description:
+      "Yanıtı tek seferde beklemek yerine, üretildikçe parça parça (token token) almanızı sağlar — sohbet arayüzlerinde 'yazıyor' hissi verir ve uzun yanıtlarda zaman aşımını önler.",
+    code: `const stream = client.messages.stream({
+  model: "claude-opus-5",
+  max_tokens: 16000,
+  messages: [{ role: "user", content: "Kısa bir hikaye anlat" }],
+});
+
+stream.on("text", (chunk) => {
+  process.stdout.write(chunk); // Her parça geldikçe yazılır
+});
+
+const finalMessage = await stream.finalMessage();`,
+  },
+  {
+    key: "tools",
+    label: "Tool Use",
+    color: COLORS.accentPink,
+    description:
+      "Claude'a kendi tanımladığınız fonksiyonları (örn. hava durumu API'si, veritabanı sorgusu) 'kullanma' yeteneği verir. Claude bir aracı çağırmak istediğinde stop_reason: 'tool_use' döner, siz fonksiyonu çalıştırıp sonucu geri gönderirsiniz.",
+    code: `const tools = [{
+  name: "get_weather",
+  description: "Belirtilen şehir için hava durumunu getirir",
+  input_schema: {
+    type: "object",
+    properties: { city: { type: "string" } },
+    required: ["city"],
+  },
+}];
+
+const response = await client.messages.create({
+  model: "claude-opus-5",
+  max_tokens: 16000,
+  tools,
+  messages: [{ role: "user", content: "İstanbul'da hava nasıl?" }],
+});
+
+if (response.stop_reason === "tool_use") {
+  // Claude aracı çağırmak istiyor — input'u çalıştırıp
+  // sonucu tool_result olarak geri gönderirsiniz.
+}`,
+  },
+  {
+    key: "thinking",
+    label: "Extended Thinking",
+    color: COLORS.accentRed,
+    description:
+      "Claude'un karmaşık problemlerde yanıt vermeden önce adım adım 'düşünmesini' sağlar. effort seviyesi (low→max) ne kadar derin düşüneceğini kontrol eder.",
+    code: `const response = await client.messages.create({
+  model: "claude-opus-5",
+  max_tokens: 16000,
+  thinking: { type: "adaptive", display: "summarized" },
+  output_config: { effort: "high" }, // low | medium | high | xhigh | max
+  messages: [{ role: "user", content: "Bu problemi adım adım çöz..." }],
+});
+
+for (const block of response.content) {
+  if (block.type === "thinking") console.log("Düşünce:", block.thinking);
+  if (block.type === "text") console.log("Yanıt:", block.text);
+}`,
+  },
+  {
+    key: "caching",
+    label: "Prompt Caching",
+    color: COLORS.accentBlue,
+    description:
+      "Sık tekrarlanan bağlamı (uzun bir sistem promptu, döküman vb.) önbelleğe alarak sonraki isteklerde o kısmı yeniden işlemeyi ~%90 ucuzlatır. cache_control, prefix (önek) eşleşmesiyle çalışır.",
+    code: `const response = await client.messages.create({
+  model: "claude-opus-5",
+  max_tokens: 16000,
+  system: [{
+    type: "text",
+    text: uzunDokumanMetni, // örn. 50KB'lık bağlam
+    cache_control: { type: "ephemeral" },
+  }],
+  messages: [{ role: "user", content: "Ana noktaları özetle" }],
+});
+
+// cache_read_input_tokens > 0 ise önbellek isabet etti (~%90 ucuz)
+console.log(response.usage.cache_read_input_tokens);`,
+  },
+];
+
+function StreamingDemo() {
+  const fullText =
+    "Claude, sorunuzu aldı ve şimdi yanıtı token token üretiyor. Streaming sayesinde bu metni beklemek yerine, üretildikçe ekranda akarken görebilirsiniz.";
+  const words = fullText.split(" ");
+  const [shown, setShown] = useState(0);
+  const [running, setRunning] = useState(false);
+  const intervalRef = useRef(null);
+
+  const start = () => {
+    setShown(0);
+    setRunning(true);
+    intervalRef.current = setInterval(() => {
+      setShown((s) => {
+        if (s + 1 >= words.length) {
+          clearInterval(intervalRef.current);
+          setRunning(false);
+          return words.length;
+        }
+        return s + 1;
+      });
+    }, 90);
+  };
+
+  useEffect(() => () => clearInterval(intervalRef.current), []);
+
+  return (
+    <div style={{ marginTop: 12 }}>
+      <Button onClick={start} disabled={running} color={COLORS.accent}>
+        {running ? "⏳ Akıyor..." : "▶ Streaming'i Simüle Et"}
+      </Button>
+      <div
+        style={{
+          marginTop: 10,
+          background: COLORS.surfaceLight,
+          border: `1px solid ${COLORS.border}`,
+          borderRadius: 8,
+          padding: "12px 16px",
+          minHeight: 60,
+          color: COLORS.text,
+          fontSize: 14,
+          lineHeight: 1.6,
+          textAlign: "left",
+        }}
+      >
+        {words.slice(0, shown).join(" ")}
+        {running && <span style={{ color: COLORS.accent }}>▍</span>}
+      </div>
+    </div>
+  );
+}
+
+function ClaudeUsageTab() {
+  const [selectedMethod, setSelectedMethod] = useState("basic");
+  const method = CLAUDE_METHODS.find((m) => m.key === selectedMethod);
+
+  return (
+    <div>
+      <h2 style={{ color: COLORS.white, fontSize: 28, marginBottom: 8, fontWeight: 700 }}>
+        Claude Kullanımı
+      </h2>
+      <p style={{ color: COLORS.textDim, marginBottom: 24, lineHeight: 1.6 }}>
+        Claude API'nin en sık kullanılan temel yöntemlerini keşfedin — her biri gerçek TypeScript
+        SDK kod örnekleriyle.
+      </p>
+
+      <Card title="🔧 Yöntemler">
+        <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+          {CLAUDE_METHODS.map((m) => (
+            <Button
+              key={m.key}
+              active={selectedMethod === m.key}
+              color={m.color}
+              onClick={() => setSelectedMethod(m.key)}
+            >
+              {m.label}
+            </Button>
+          ))}
+        </div>
+
+        <h3 style={{ color: method.color, margin: "0 0 8px 0", fontSize: 17 }}>{method.label}</h3>
+        <p style={{ color: COLORS.textDim, fontSize: 14, lineHeight: 1.6, marginBottom: 12 }}>
+          {method.description}
+        </p>
+        <pre
+          style={{
+            background: COLORS.bg,
+            border: `1px solid ${COLORS.border}`,
+            borderRadius: 8,
+            padding: 16,
+            overflowX: "auto",
+            margin: 0,
+            textAlign: "left",
+          }}
+        >
+          <code
+            style={{
+              fontFamily: "monospace",
+              fontSize: 13,
+              lineHeight: 1.6,
+              color: COLORS.text,
+              background: "transparent",
+              whiteSpace: "pre",
+            }}
+          >
+            {method.code}
+          </code>
+        </pre>
+
+        {method.key === "streaming" && <StreamingDemo />}
+      </Card>
+
+      <QuizSection questions={QUIZ_DATA.claude} />
+    </div>
+  );
+}
+
+// ============================================================
+// QUIZ SECTION (per-tab Q&A for workshop recap)
+// ============================================================
+const QUIZ_LEVEL_COLORS = {
+  "Başlangıç": COLORS.accent,
+  Orta: COLORS.accentOrange,
+  Zor: COLORS.accentRed,
+};
+
+function QuizSection({ questions }) {
+  const [openSet, setOpenSet] = useState(new Set());
+  const toggle = (i) =>
+    setOpenSet((prev) => {
+      const next = new Set(prev);
+      next.has(i) ? next.delete(i) : next.add(i);
+      return next;
+    });
+
+  return (
+    <Card title="❓ Kendinizi Test Edin">
+      {questions.map((q, i) => {
+        const isOpen = openSet.has(i);
+        return (
+          <div
+            key={i}
+            style={{
+              marginBottom: i === questions.length - 1 ? 0 : 16,
+              paddingBottom: i === questions.length - 1 ? 0 : 16,
+              borderBottom:
+                i === questions.length - 1 ? "none" : `1px solid ${COLORS.border}`,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 8 }}>
+              <Badge text={q.level} color={QUIZ_LEVEL_COLORS[q.level]} />
+              <span style={{ color: COLORS.text, fontSize: 14, fontWeight: 500, lineHeight: 1.5 }}>
+                {i + 1}. {q.question}
+              </span>
+            </div>
+            <button
+              onClick={() => toggle(i)}
+              style={{
+                background: "transparent",
+                border: `1px solid ${COLORS.border}`,
+                borderRadius: 6,
+                color: COLORS.textMuted,
+                fontSize: 12,
+                padding: "4px 12px",
+                cursor: "pointer",
+                fontFamily: "inherit",
+              }}
+            >
+              {isOpen ? "🙈 Cevabı Gizle" : "👁 Cevabı Göster"}
+            </button>
+            {isOpen && (
+              <div style={{ marginTop: 8 }}>
+                <InfoBox type="success">{q.answer}</InfoBox>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </Card>
+  );
+}
+
+const QUIZ_DATA = {
+  deep: [
+    {
+      level: "Başlangıç",
+      question: "İleri yayılım (forward propagation) sırasında bir nöronun çıktısı nasıl hesaplanır?",
+      answer:
+        "Girdiler ilgili ağırlıklarla çarpılıp toplanır, bias eklenir (z = w1×x1 + w2×x2 + b), sonra bu değer bir aktivasyon fonksiyonundan (örn. ReLU veya Sigmoid) geçirilerek nöronun çıktısı (a) elde edilir.",
+    },
+    {
+      level: "Başlangıç",
+      question: "Öğrenme oranı (learning rate, α) çok büyük seçilirse ne olur?",
+      answer:
+        "Ağırlık güncellemeleri çok büyük adımlarla yapılır; model minimum noktayı 'atlayabilir', loss kararsız şekilde iniş çıkış yapabilir hatta ıraksayabilir. Çok küçük seçilirse ise öğrenme çok yavaş ilerler.",
+    },
+    {
+      level: "Orta",
+      question: "Çıktı katmanında neden softmax kullanılıyor, sigmoid değil?",
+      answer:
+        "Demoda 3 sınıflı bir sınıflandırma yapılıyor (çok sınıflı). Softmax, tüm sınıfların olasılıklarını birbirine bağlı şekilde hesaplayıp toplamı 1 olan bir dağılım üretir. Sigmoid her çıktıyı bağımsız 0-1 arası sıkıştırır, birbirini dışlayan çok sınıflı seçimler için uygun değildir.",
+    },
+    {
+      level: "Orta",
+      question: "Geri yayılımdaki (backpropagation) 4 adımı sırasıyla açıklayın.",
+      answer:
+        "1) Hata hesaplanır (tahmin - hedef, Cross-Entropy Loss ile), 2) Bu hataya göre her ağırlığın loss'a etkisi yani gradyan hesaplanır (∂L/∂w), 3) Ağırlıklar bu gradyan yönünde küçük bir adımla güncellenir (w_yeni = w_eski - α×∂L/∂w), 4) Bu döngü binlerce epoch boyunca tekrarlanır.",
+    },
+    {
+      level: "Zor",
+      question: "Demodaki ağırlık matrisinde bir hücrenin (w) işareti (pozitif/negatif) ne anlama gelir?",
+      answer:
+        "Pozitif ağırlık, girdinin nöronu 'uyardığını' (aktivasyonu artırdığını), negatif ağırlık ise 'baskıladığını' (aktivasyonu azalttığını) gösterir. Demoda bu, sinir ağı görselindeki bağlantı çizgilerinin rengiyle (yeşil=pozitif, kırmızı=negatif) ve kalınlığıyla (ağırlığın mutlak değeri) gösteriliyor.",
+    },
+  ],
+  activation: [
+    {
+      level: "Başlangıç",
+      question: "ReLU aktivasyon fonksiyonunun formülü nedir ve ne yapar?",
+      answer: "f(x) = max(0, x). Negatif girdileri sıfıra sıkıştırır, pozitif girdileri olduğu gibi geçirir.",
+    },
+    {
+      level: "Başlangıç",
+      question: "Sigmoid fonksiyonunun çıktı aralığı nedir?",
+      answer: "(0, 1) aralığı — bu yüzden çıktı bir olasılık gibi yorumlanabilir.",
+    },
+    {
+      level: "Orta",
+      question: "'Dying ReLU' (Ölen ReLU) problemi nedir?",
+      answer:
+        "Bir nöronun girdisi sürekli negatif kalırsa, ReLU çıktısı hep 0 olur ve o bölgede gradyan de sıfırdır — nöron artık hiç güncellenmez. Leaky ReLU, negatif tarafa küçük bir eğim (α) tanıyarak bu sorunu hafifletir.",
+    },
+    {
+      level: "Orta",
+      question: "Tanh, Sigmoid'e göre neden genelde tercih edilir?",
+      answer:
+        "Tanh'ın çıktısı (-1, 1) aralığında ve sıfır merkezlidir (zero-centered); Sigmoid'in çıktısı ise hep pozitiftir. Sıfır merkezli çıktı, bir sonraki katmandaki ağırlık güncellemelerinin daha dengeli ilerlemesini sağlayarak öğrenmeyi kolaylaştırır.",
+    },
+    {
+      level: "Zor",
+      question: "Softmax fonksiyonu neden 'büyük değerlere duyarlıdır' ve bu pratikte nasıl çözülür?",
+      answer:
+        "Softmax üstel (eˣ) fonksiyon kullandığı için büyük girdi değerlerinde sonuç çok büyük sayılara (taşmaya) yol açabilir. Pratikte, hesaplamadan önce tüm değerlerden en büyük değer çıkarılır (max çıkarma tekniği) — matematiksel sonucu değiştirmeden sayısal kararlılık sağlanır (Transformer sekmesindeki softmax hesaplamasında da bu teknik kullanılıyor).",
+    },
+  ],
+  weightinit: [
+    {
+      level: "Başlangıç",
+      question: "Tüm ağırlıkları sıfırla başlatmak (Zero Initialization) neden sorunludur?",
+      answer:
+        "Aynı katmandaki tüm nöronlar özdeş gradyan alır ve eğitim boyunca birbirinden hiç ayrışamaz — yani simetri kırılmaz. Katmandaki tüm nöronlar aynı şeyi öğrenir, ağın kapasitesi boşa gider.",
+    },
+    {
+      level: "Başlangıç",
+      question: "Xavier/Glorot başlatma hangi aktivasyon fonksiyonlarıyla kullanılmak üzere tasarlanmıştır?",
+      answer: "Sigmoid ve Tanh gibi simetrik, doygun (saturating) aktivasyon fonksiyonlarıyla kullanılmak üzere tasarlanmıştır.",
+    },
+    {
+      level: "Orta",
+      question: "Kaiming/He başlatma neden sadece fan_in kullanır ve varyansı neden 2 ile çarpar?",
+      answer:
+        "ReLU, negatif girdileri sıfırlayarak nöronların yaklaşık yarısını 'kapattığı' için etkin varyansı yarıya düşürür. He başlatma, Var(W) = 2/fan_in formülüyle bu kaybı '2 ile çarparak' telafi eder ve ReLU tabanlı derin ağlarda daha kararlı gradyan akışı sağlar.",
+    },
+    {
+      level: "Orta",
+      question: "Random Initialization (naif, W ~ N(0,1)) yönteminde derin ağlarda ne gibi bir risk vardır?",
+      answer:
+        "Katman boyutu (fan_in/fan_out) dikkate alınmadığı için, ileri/geri yayılımda değerler katman katman büyüyerek patlayabilir (exploding gradient) ya da küçülerek kaybolabilir (vanishing gradient).",
+    },
+    {
+      level: "Zor",
+      question: "fan_in=128, fan_out=64 için Xavier/Glorot uniform limiti nasıl hesaplanır?",
+      answer:
+        "limit = √(6/(fan_in+fan_out)) = √(6/192) ≈ 0.177. Ağırlıklar W ~ U(-0.177, 0.177) aralığından örneklenir. (Normal dağılım versiyonunda std = √(2/192) ≈ 0.102 kullanılır.)",
+    },
+  ],
+  transformer: [
+    {
+      level: "Başlangıç",
+      question: "Transformer pipeline'ındaki 6 aşamayı sırasıyla sayın.",
+      answer:
+        "1) Tokenization, 2) Embedding, 3) Positional Encoding, 4) Multi-Head Self-Attention, 5) Feed-Forward Network, 6) Output (sonraki token tahmini).",
+    },
+    {
+      level: "Başlangıç",
+      question: "Positional Encoding neden gereklidir?",
+      answer:
+        "Self-attention, token'ların cümledeki sırasını doğrudan bilmez — tüm token'lara aynı anda bakar. Bu yüzden her token vektörüne, konumunu belirten bir sinyal (positional encoding) eklenir.",
+    },
+    {
+      level: "Orta",
+      question: "Attention formülünde √dₖ'ya bölme (ölçekleme) işlemi neden yapılır?",
+      answer:
+        "Büyük skor değerleri, softmax'ın bir token'a neredeyse tüm dikkati vermesine (aşırı keskin bir dağılıma) yol açar ve gradyanlar kararsızlaşır. √dₖ'ya bölmek skorları makul bir aralıkta tutarak daha dengeli bir attention dağılımı sağlar.",
+    },
+    {
+      level: "Orta",
+      question: "Multi-Head Attention'da her head birbirinden nasıl farklıdır?",
+      answer:
+        "Her head'in kendi ayrı Q/K/V ağırlık matrisleri vardır; bu sayede her head girdiye farklı bir 'gözlükle' bakar ve farklı bir ilişki türüne uzmanlaşabilir. Sonunda tüm head'lerin çıktıları birleştirilir.",
+    },
+    {
+      level: "Zor",
+      question: "Demodaki embedding hesaplaması ile gerçek bir modeldeki embedding arasındaki temel fark nedir?",
+      answer:
+        "Demodaki embedding, karakter kodlarından türetilen bir seed değeriyle deterministik bir sin/cos formülü kullanır — sadece aynı kelimenin hep aynı vektöre gitmesi için tasarlanmış bir gösterim aracıdır. Gerçek bir modelde embedding değerleri, eğitim sırasında öğrenilen serbest parametrelerdir; bir formülle hesaplanmaz.",
+    },
+  ],
+  tokenization: [
+    {
+      level: "Başlangıç",
+      question: "Word-level ve character-level tokenization arasındaki temel fark nedir?",
+      answer:
+        "Word-level tokenization metni kelimelere böler; character-level ise her karakteri ayrı bir token yapar. Karakter bazlı yöntem çok daha fazla token üretir ama hiçbir zaman bilinmeyen kelime (out-of-vocabulary) sorunu yaşamaz.",
+    },
+    {
+      level: "Başlangıç",
+      question: "GPT modelleri hangi tokenizer algoritmasını kullanır?",
+      answer: "BPE (Byte Pair Encoding) — en sık geçen karakter/alt-kelime çiftlerini adım adım birleştirerek bir alt-kelime sözlüğü oluşturur.",
+    },
+    {
+      level: "Orta",
+      question: "WordPiece tokenizer'da '##' işareti ne anlama gelir?",
+      answer:
+        "'##' bir kelimenin devamı olan bir alt-parçayı işaret eder — o token, önceki token'a bitişik okunmalıdır. Örn: 'oynuyorum' → ['oy', '##nu', '##yorum'].",
+    },
+    {
+      level: "Orta",
+      question: "SentencePiece'i diğer yöntemlerden ayıran temel özellik nedir?",
+      answer:
+        "Dil bağımsız çalışır ve boşlukları da (▁ sembolüyle) bir token gibi ele alır — bu sayede Türkçe, Çince, Japonca gibi diller için önceden kelime ayırma gerektirmez. T5, ALBERT ve XLNet gibi modellerde kullanılır.",
+    },
+    {
+      level: "Zor",
+      question:
+        "Demodaki self-attention örneğinde 'Kedi süt içti çünkü o çok susadı' cümlesinde 'o' kelimesine tıklandığında ne beklenir ve bunun önemi nedir?",
+      answer:
+        "'o' seçildiğinde attention ağırlıklarının en yüksek payını 'Kedi' token'ına vermesi beklenir çünkü 'o' anlamsal olarak 'Kedi'ye atıfta bulunuyor (coreference). Bu, self-attention'ın uzak ama anlamsal olarak ilişkili kelimelere doğrudan bağlantı kurabildiğini gösterir.",
+    },
+  ],
+  llm: [
+    {
+      level: "Başlangıç",
+      question: "Pre-training aşamasında model hangi görevle eğitilir ve etiketli veriye ihtiyaç var mıdır?",
+      answer:
+        "'Sonraki kelimeyi tahmin et' görevi ile eğitilir (self-supervised / öz-denetimli öğrenme). Etiketli veriye gerek yoktur — büyük miktarda ham metin yeterlidir.",
+    },
+    {
+      level: "Başlangıç",
+      question: "Fine-tuning, pre-training'den nasıl farklıdır?",
+      answer:
+        "Fine-tuning, önceden eğitilmiş temel modelin, daha küçük ve etiketli bir veri setiyle belirli bir göreve (soru-cevap, özetleme vb.) özelleştirilmesidir — denetimli öğrenme kullanır ve çok daha az veri/hesaplama gerektirir.",
+    },
+    {
+      level: "Orta",
+      question: "RLHF sürecindeki 4 adımı sırasıyla açıklayın.",
+      answer:
+        "1) Model aynı girdi için birden fazla yanıt üretir, 2) İnsan değerlendiriciler bu yanıtları sıralar, 3) Bu sıralamalarla bir ödül modeli (reward model) eğitilir, 4) PPO algoritmasıyla asıl model, ödül modelinin yüksek puan verdiği yanıtları üretecek şekilde güncellenir.",
+    },
+    {
+      level: "Orta",
+      question: "Demodaki LLM değerlendirme kriterlerinden ikisini örnek verin; neden 'tek bir en iyi model' yoktur?",
+      answer:
+        "Örnekler: Maliyet, Gizlilik, Performans, Bağlam Uzunluğu, Hız. Örneğin LLaMA 3 gizlilik ve maliyette güçlüdür ama performansta GPT-4o/Claude 3.5 kadar yüksek puan almaz — seçim, hangi kriterin o kullanım senaryosunda öncelikli olduğuna bağlıdır.",
+    },
+    {
+      level: "Zor",
+      question: "RLHF'deki ödül formülü r = R(x,y) - β×KL[π_θ‖π_ref]'teki KL terimi neden var?",
+      answer:
+        "KL terimi, güncellenen modelin politikasının orijinal referans modelden çok fazla uzaklaşmasını cezalandırır. Bu terim olmasaydı model, ödül modelini 'kandırmak' için tutarsız ama yüksek ödül alan çıktılar üretmeye başlayabilirdi (reward hacking) — KL cezası dil kalitesini koruyarak ölçülü bir iyileşme sağlar.",
+    },
+  ],
+  prompt: [
+    {
+      level: "Başlangıç",
+      question: "5 Adım Prompt Mimarisi'ndeki adımları sayın.",
+      answer: "1) Rol Ver, 2) Bağlam Ver, 3) Görevi Tanımla, 4) Kurallar Koy, 5) Örnek Ver (Few-shot).",
+    },
+    {
+      level: "Başlangıç",
+      question: "Few-shot prompting nedir?",
+      answer:
+        "Modele, ne tür bir çıktı beklendiğini göstermek için prompt içine bir veya birkaç örnek (input-output çifti) eklemektir — '5 Adım Prompt Mimarisi'nde 'Örnek Ver' adımına karşılık gelir.",
+    },
+    {
+      level: "Orta",
+      question: "4D Framework'teki 'Discernment' (D3) adımı ne anlama gelir?",
+      answer:
+        "Modelin ürettiği çıktıyı körü körüne kabul etmek yerine eleştirel bir gözle değerlendirmektir — örneğin matematiksel hesapları veya önerilen hiperparametrelerin makul olup olmadığını kontrol etmek. LLM'ler kendinden emin ama yanlış cevaplar üretebildiği için önemlidir.",
+    },
+    {
+      level: "Orta",
+      question: "CCSCR framework'ündeki 'Structure' bileşeni neyi belirler?",
+      answer: "Çıktının hangi formatta gelmesi gerektiğini belirler — örneğin JSON mu, madde işaretli liste mi, yoksa numaralı bir liste mi olacağı.",
+    },
+    {
+      level: "Zor",
+      question: "'İterasyon Mindset' neden önemli bir prompt engineering pratiğidir?",
+      answer:
+        "İlk yazılan prompt genelde en iyi sonucu vermez; prompt engineering tek seferlik bir yazma işi değil, çıktıyı değerlendirip eksiklikleri tespit ederek promptu adım adım iyileştirmeyi gerektiren yinelemeli bir süreçtir. Bu zihniyet, 'tek denemede mükemmel prompt' beklentisinden uzaklaşmayı sağlar.",
+    },
+  ],
+  claude: [
+    {
+      level: "Başlangıç",
+      question: "Bir Claude API isteğinde hangi üç alan neredeyse her zaman zorunludur?",
+      answer: "model (hangi Claude modeli), max_tokens (üretilecek maksimum token sayısı) ve messages (konuşma dizisi).",
+    },
+    {
+      level: "Başlangıç",
+      question: "system alanı ne için kullanılır?",
+      answer:
+        "Claude'a bir rol, ton veya davranış kuralı vermek için kullanılır (örn. 'Sen deneyimli bir veri bilimcisisin'). messages dizisinden ayrı, üst seviyede tanımlanır ve konuşma boyunca sabit kalır.",
+    },
+    {
+      level: "Orta",
+      question: "Claude API'nin 'stateless' olması ne anlama gelir ve çok turlu bir konuşmayı nasıl etkiler?",
+      answer:
+        "Sunucu hiçbir önceki konuşmayı hatırlamaz — her istek bağımsızdır. Çok turlu bir sohbet sürdürmek için, önceki tüm user/assistant mesajlarını her seferinde messages dizisinde yeniden göndermeniz gerekir.",
+    },
+    {
+      level: "Orta",
+      question: "Tool Use akışında stop_reason: 'tool_use' geldiğinde geliştiricinin yapması gereken nedir?",
+      answer:
+        "Claude'un çağırmak istediği aracın adını ve girdisini okuyup o fonksiyonu kendi tarafında çalıştırmak, sonucu bir tool_result bloğu olarak yeni bir istekte Claude'a geri göndermektir — Claude bu sonucu görüp yanıtına devam eder.",
+    },
+    {
+      level: "Zor",
+      question: "Prompt Caching'in 'prefix match' olarak çalışması ne anlama gelir ve bu ne gerektirir?",
+      answer:
+        "cache_control ile işaretlenen blok, konuşmanın o noktaya kadarki tüm önekini önbelleğe alır; ama önekteki tek bir byte bile değişirse önbellek eşleşmesi bozulur. Bu yüzden sabit içerikler (sistem promptu, araç tanımları) başa, değişken içerikler (kullanıcı sorusu gibi) sona konmalıdır.",
+    },
+  ],
+};
 
 // ============================================================
 // MAIN APP
@@ -4251,12 +5365,24 @@ const tabs = [
   { key: "tokenization", label: "Tokenization", icon: "✂️", component: TokenizationTab },
   { key: "llm", label: "LLM", icon: "🤖", component: LLMTab },
   { key: "prompt", label: "Prompt", icon: "📝", component: PromptTab },
+  { key: "claude", label: "Claude Kullanımı", icon: "💬", component: ClaudeUsageTab },
   { key: "face", label: "Yüz Analizi", icon: "📸", component: FaceAnalysisTab },
 ];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("deep");
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("wc-theme") || "dark"
+  );
+  // Mutates the shared COLORS object's accent hex values in place, synchronously
+  // during render, so every descendant reads theme-correct colors this same pass.
+  applyColorTheme(theme);
   const ActiveComponent = tabs.find((t) => t.key === activeTab)?.component || DeepLearningTab;
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("wc-theme", theme);
+  }, [theme]);
 
   return (
     <div
@@ -4285,13 +5411,13 @@ export default function App() {
           backdropFilter: "blur(12px)",
         }}
       >
+        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            maxWidth: 1200,
-            margin: "0 auto",
+            marginBottom: 14,
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -4327,38 +5453,61 @@ export default function App() {
             </div>
           </div>
 
-          {/* Tab navigation */}
-          <nav style={{ display: "flex", gap: 4 }}>
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                style={{
-                  padding: "8px 16px",
-                  borderRadius: 8,
-                  border: "none",
-                  background:
-                    activeTab === tab.key ? `${COLORS.accent}22` : "transparent",
-                  color: activeTab === tab.key ? COLORS.accent : COLORS.textMuted,
-                  cursor: "pointer",
-                  fontSize: 13,
-                  fontWeight: activeTab === tab.key ? 600 : 400,
-                  transition: "all 0.2s",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  fontFamily: "inherit",
-                  borderBottom:
-                    activeTab === tab.key
-                      ? `2px solid ${COLORS.accent}`
-                      : "2px solid transparent",
-                }}
-              >
-                <span style={{ fontSize: 15 }}>{tab.icon}</span>
-                {tab.label}
-              </button>
-            ))}
-          </nav>
+          <button
+            onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 8,
+              border: `1px solid ${COLORS.border}`,
+              background: "transparent",
+              color: COLORS.textMuted,
+              cursor: "pointer",
+              fontSize: 16,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              marginLeft: 12,
+              flexShrink: 0,
+            }}
+          >
+            {theme === "dark" ? "☀️" : "🌙"}
+          </button>
+        </div>
+
+        {/* Tab navigation */}
+        <nav style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              style={{
+                padding: "8px 16px",
+                borderRadius: 8,
+                border: "none",
+                background:
+                  activeTab === tab.key ? `${COLORS.accent}22` : "transparent",
+                color: activeTab === tab.key ? COLORS.accent : COLORS.textMuted,
+                cursor: "pointer",
+                fontSize: 13,
+                fontWeight: activeTab === tab.key ? 600 : 400,
+                transition: "all 0.2s",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                fontFamily: "inherit",
+                borderBottom:
+                  activeTab === tab.key
+                    ? `2px solid ${COLORS.accent}`
+                    : "2px solid transparent",
+              }}
+            >
+              <span style={{ fontSize: 15 }}>{tab.icon}</span>
+              {tab.label}
+            </button>
+          ))}
+        </nav>
         </div>
       </header>
 

@@ -130,7 +130,9 @@ export default function FaceAnalysisTab() {
         const labelY = by + bh + 4;
         ctx.fillStyle = COLORS.accent;
         ctx.fillRect(bx, labelY, textWidth + 12, 20);
-        ctx.fillStyle = COLORS.bg;
+        // Canvas can't resolve CSS custom properties, so this is a fixed
+        // dark color (not theme-aware) for contrast against the accent chip.
+        ctx.fillStyle = "#0a0e17";
         ctx.fillText(label, bx + 6, labelY + 14);
       });
 

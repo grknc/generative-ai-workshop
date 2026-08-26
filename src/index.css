@@ -50,6 +50,39 @@
   }
 }
 
+/* Generative AI Workshop theme tokens (dark = default, light = opt-in) */
+:root {
+  /* Pins native form-control chrome (range slider track, file picker, etc.)
+     to our theme instead of the OS/browser's own dark-mode preference —
+     without this, the template's `color-scheme: light dark` above lets the
+     browser render those controls dark even while our light theme is active. */
+  color-scheme: dark;
+  --wc-bg: #0a0e17;
+  --wc-surface: #111827;
+  --wc-surface-light: #1a2235;
+  --wc-border: #2a3550;
+  --wc-text: #e2e8f0;
+  --wc-text-dim: #94a3b8;
+  --wc-text-muted: #64748b;
+  --wc-white: #ffffff;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --wc-bg: #f8fafc;
+  --wc-surface: #ffffff;
+  --wc-surface-light: #f1f5f9;
+  --wc-border: #e2e8f0;
+  --wc-text: #0f172a;
+  --wc-text-dim: #475569;
+  --wc-text-muted: #64748b;
+  --wc-white: #0f172a;
+}
+
+:root {
+  background: var(--wc-bg);
+}
+
 body {
   margin: 0;
 }
